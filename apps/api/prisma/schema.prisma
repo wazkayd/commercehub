@@ -34,6 +34,7 @@ model User {
   inventoryMovements InventoryMovement[]
   cart               Cart?
   orders             Order[]
+  orderStatusChanges OrderStatusHistory[]
 
   @@map("users")
 }
@@ -120,6 +121,8 @@ model ProductVariant {
   currency            String   @db.Char(3)
   /// Changed only together with an InventoryMovement row, in one transaction.
   stockOnHand         Int      @default(0) @map("stock_on_hand")
+  /// At or below this quantity the merchant is warned that stock is running low.
+  lowStockThreshold   Int      @default(5) @map("low_stock_threshold")
   /// Variants are retired, not deleted, so order history keeps pointing at something real.
   isActive            Boolean  @default(true) @map("is_active")
   position            Int      @default(0)
@@ -262,6 +265,8 @@ model Order {
   shippingLine2  String?        @map("shipping_line2")
   shippingCity   String         @map("shipping_city")
   shippingState  String         @map("shipping_state")
+  /// Courier tracking number, set when the order is shipped.
+  trackingNumber String?        @map("tracking_number")
   /// While PENDING_PAYMENT: when the stock reservation lapses.
   expiresAt      DateTime       @map("expires_at") @db.Timestamptz(3)
   paidAt         DateTime?      @map("paid_at") @db.Timestamptz(3)
@@ -344,6 +349,7 @@ model OrderStatusHistory {
   toStatus   OrderStatus  @map("to_status")
   /// Null when the system made the change (payment confirmation, expiry).
   actorId    String?      @map("actor_id") @db.Uuid
+  actor      User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
   note       String?
   createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 

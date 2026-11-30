@@ -29,8 +29,11 @@ interface OrderServiceOptions {
 
 type Tx = Prisma.TransactionClient;
 
-const orderInclude = { items: { orderBy: { id: "asc" } } } satisfies Prisma.OrderInclude;
-type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
+export const orderInclude = {
+  items: { orderBy: { id: "asc" } },
+  history: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+} satisfies Prisma.OrderInclude;
+export type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
 
 const paymentInclude = { order: { include: orderInclude } } satisfies Prisma.PaymentInclude;
 type PaymentRow = Prisma.PaymentGetPayload<{ include: typeof paymentInclude }>;
@@ -46,7 +49,7 @@ function newOrderReference(): string {
   return `CH-${code}`;
 }
 
-function toOrder(row: OrderRow): Order {
+export function toOrder(row: OrderRow): Order {
   return {
     reference: row.reference,
     status: row.status,
@@ -74,6 +77,8 @@ function toOrder(row: OrderRow): Order {
       quantity: item.quantity,
       lineTotalMinor: item.lineTotalMinor,
     })),
+    trackingNumber: row.trackingNumber,
+    timeline: row.history.map((entry) => ({ status: entry.toStatus, at: entry.createdAt.toISOString() })),
     createdAt: row.createdAt.toISOString(),
     paidAt: row.paidAt?.toISOString() ?? null,
   };

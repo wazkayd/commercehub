@@ -25,6 +25,9 @@ import { createAdminRouter, createAuthRouter } from "./modules/identity/identity
 import { createIdentityService } from "./modules/identity/identity.service";
 import { sessionCookieConfig } from "./modules/identity/session-cookie";
 import { createSessionService } from "./modules/identity/session.service";
+import { createInventoryService } from "./modules/inventory/inventory.service";
+import { createFulfilmentAdminRouter, createOrderHistoryRouter } from "./modules/orders/fulfilment.routes";
+import { createFulfilmentService } from "./modules/orders/fulfilment.service";
 import { createOrderRouter, createSimulatedPaymentRouter, createWebhookRouter } from "./modules/orders/order.routes";
 import { createOrderService, type OrderService } from "./modules/orders/order.service";
 import type { PaymentProvider } from "./modules/payments/payment-provider";
@@ -172,11 +175,21 @@ export function buildApp(deps: AppDependencies): { app: Express; orders: OrderSe
     mediaBaseUrl: env.MEDIA_BASE_URL,
     storage,
   });
-  app.use("/admin", createAdminRouter([createCatalogueAdminRouter({ categories, products })]));
+  const fulfilment = createFulfilmentService(db, { now: deps.now });
+  const inventory = createInventoryService(db);
+  app.use(
+    "/admin",
+    createAdminRouter([
+      createCatalogueAdminRouter({ categories, products }),
+      createFulfilmentAdminRouter(fulfilment, inventory),
+    ]),
+  );
 
   const storefront = createStorefrontService(db, { currency: env.STORE_CURRENCY, mediaBaseUrl: env.MEDIA_BASE_URL });
   app.use(createStorefrontRouter(storefront));
   app.use("/cart", createCartRouter(carts, cartCookie));
+  // Registered before the order router so "/orders" (the list) is not read as an order reference.
+  app.use(createOrderHistoryRouter(fulfilment));
   app.use(createOrderRouter(orders, (req) => cartOwner(req, cartCookie)));
   if ("decide" in paymentProvider) {
     app.use("/simulated-payments", createSimulatedPaymentRouter(paymentProvider as SimulatedProvider));

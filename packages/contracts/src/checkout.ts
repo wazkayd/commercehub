@@ -119,6 +119,10 @@ export const orderSchema = z.object({
     state: z.string(),
   }),
   items: z.array(orderItemSchema),
+  /** Set once the order has shipped. */
+  trackingNumber: z.string().nullable(),
+  /** Each status the order has reached, oldest first. Internal notes and staff names are not included. */
+  timeline: z.array(z.object({ status: orderStatusSchema, at: z.iso.datetime() })),
   createdAt: z.iso.datetime(),
   paidAt: z.iso.datetime().nullable(),
 });
