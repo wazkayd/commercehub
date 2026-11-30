@@ -3,7 +3,7 @@
 A single-merchant e-commerce platform: a customer storefront, a merchant workspace and a REST API.
 It is a portfolio project. Products are fictional and payments run in provider test mode only.
 
-**Status:** Foundation and identity are complete. Catalogue, cart, checkout and orders are not built yet.
+**Status:** Foundation, identity and catalogue management are complete. The public storefront catalogue, cart, checkout and orders are not built yet.
 
 ## Stack
 
@@ -83,6 +83,18 @@ Check the API:
 | CSRF | SameSite cookies plus an `Origin` / `Sec-Fetch-Site` check on every state-changing request. |
 | Same-origin API | The browser calls `/api/*` on the web origin, which Next.js forwards to the API, so the session cookie is always first-party. |
 | Abuse | Failed sign-in and registration attempts are rate-limited per address. |
+
+## Catalogue
+
+| Concern | Approach |
+|---|---|
+| Structure | Categories are two levels deep. A product has one or more variants; price, SKU and stock live on the variant. |
+| Money | Integer kobo everywhere. Typed amounts are parsed with string arithmetic, never floats. |
+| Integrity | Database CHECK constraints: price above zero, compare-at above price, stock never negative. |
+| Stock | Every change is a row in an append-only inventory ledger with the actor and reason. Opening stock is the first entry. |
+| Removal | Products are archived and variants retired, never deleted, so future order history stays valid. Categories with products cannot be deleted. |
+| Images | Type is detected from the file's bytes, not its name. Stored under random keys behind a storage interface (local disk now, object storage later). Alt text is required. |
+| Web addresses | Slugs are derived from names, kept stable on rename, and unique. |
 
 ## Conventions
 

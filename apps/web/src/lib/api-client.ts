@@ -21,7 +21,8 @@ export class ApiRequestError extends Error {
 }
 
 interface RequestOptions<Schema extends z.ZodType | undefined> {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  /** A plain value is sent as JSON; a FormData (file upload) is sent as multipart. */
   body?: unknown;
   /** When given, the response body is validated against the contract before use. */
   schema?: Schema;
@@ -37,10 +38,12 @@ export async function apiRequest<Schema extends z.ZodType | undefined = undefine
 ): Promise<Schema extends z.ZodType ? z.infer<Schema> : void> {
   let response: Response;
   try {
+    const isForm = options.body instanceof FormData;
     response = await fetch(`/api${path}`, {
       method: options.method ?? "GET",
-      headers: options.body === undefined ? undefined : { "content-type": "application/json" },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      // For FormData the browser sets the multipart content type and boundary itself.
+      headers: options.body === undefined || isForm ? undefined : { "content-type": "application/json" },
+      body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
       credentials: "same-origin",
     });
   } catch {
