@@ -1,0 +1,203 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-10);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.gallery {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+}
+
+.mainImage {
+  position: relative;
+  aspect-ratio: 1;
+  background: #f0f2ed;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.image {
+  object-fit: cover;
+}
+
+.noImage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-secondary);
+}
+
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thumb {
+  display: block;
+  padding: 0;
+  background: #f0f2ed;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.thumb[aria-current] {
+  border-color: var(--color-brand);
+}
+
+.thumbImage {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+}
+
+.info {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
+  min-width: 0;
+}
+
+.name {
+  font-size: clamp(1.6rem, 3vw, 2.25rem);
+  line-height: 1.1;
+}
+
+.priceBlock {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.availability {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.inStock {
+  color: var(--color-success);
+}
+
+.lowStock {
+  color: var(--color-warning);
+}
+
+.outOfStock {
+  color: var(--color-danger);
+}
+
+.options {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.optionLegend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.optionCurrent {
+  font-weight: 400;
+}
+
+.optionList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.option {
+  position: relative;
+  cursor: pointer;
+}
+
+/* The native radio stays in the accessibility tree and keyboard order; only its look is replaced. */
+.optionInput {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.optionLabel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.optionInput:checked + .optionLabel {
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand);
+  color: var(--color-brand);
+}
+
+.optionInput:focus-visible + .optionLabel {
+  box-shadow: var(--focus-ring);
+}
+
+.optionNote {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.sectionTitle {
+  font-size: var(--text-base);
+  margin-bottom: var(--space-2);
+}
+
+.description {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 60ch;
+  color: var(--color-text-secondary);
+}
+
+.description .sectionTitle {
+  color: var(--color-text);
+  margin-bottom: 0;
+}
+
+.sku {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    padding: var(--space-4);
+  }
+}

@@ -1,0 +1,8 @@
+.related {
+  margin-top: var(--space-12);
+}
+
+.relatedTitle {
+  font-size: var(--text-xl);
+  margin-bottom: var(--space-5);
+}

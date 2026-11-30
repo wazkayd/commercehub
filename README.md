@@ -3,7 +3,7 @@
 A single-merchant e-commerce platform: a customer storefront, a merchant workspace and a REST API.
 It is a portfolio project. Products are fictional and payments run in provider test mode only.
 
-**Status:** Foundation, identity and catalogue management are complete. The public storefront catalogue, cart, checkout and orders are not built yet.
+**Status:** Foundation, identity, catalogue management and the public storefront catalogue are complete. Cart, checkout and orders are not built yet.
 
 ## Stack
 
@@ -95,6 +95,16 @@ Check the API:
 | Removal | Products are archived and variants retired, never deleted, so future order history stays valid. Categories with products cannot be deleted. |
 | Images | Type is detected from the file's bytes, not its name. Stored under random keys behind a storage interface (local disk now, object storage later). Alt text is required. |
 | Web addresses | Slugs are derived from names, kept stable on rename, and unique. |
+
+## Storefront
+
+| Concern | Approach |
+|---|---|
+| Visibility | Only active products with at least one active variant are public. Drafts and archived products answer 404, the same as products that do not exist. |
+| Listing | Search, category, price, sale and in-stock filters, four sort orders and pagination, all held in the URL so any view can be shared or reloaded. |
+| Query | Filters and sorting use per-product aggregates (lowest price, total stock) in one parameterised SQL query. |
+| Stock | The public sees an availability level and an order limit, never the exact count. |
+| Not found | A missing product renders the not-found page with a `noindex` tag. Because pages stream, the HTTP status is 200; this is the documented Next.js behaviour. |
 
 ## Conventions
 

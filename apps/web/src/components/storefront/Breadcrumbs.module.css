@@ -1,0 +1,28 @@
+.nav {
+  margin-bottom: var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item + .item::before {
+  content: "›";
+  margin-right: var(--space-2);
+}
+
+.link:hover {
+  color: var(--color-brand);
+  text-decoration: underline;
+}
+
+.item [aria-current] {
+  color: var(--color-text);
+}
