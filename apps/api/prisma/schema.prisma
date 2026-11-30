@@ -19,7 +19,7 @@ enum UserRole {
 }
 
 /// A person who can sign in: a customer or a merchant administrator.
-/// Authentication (password hashing, sessions) arrives with the identity capability.
+/// Administrators are created by the seed script, never through public registration.
 model User {
   id           String   @id @default(uuid(7)) @db.Uuid
   /// Stored lower-cased; uniqueness is therefore case-insensitive.
@@ -30,5 +30,22 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  sessions Session[]
+
   @@map("users")
+}
+
+/// A server-side login session. The browser holds an opaque random token in an HttpOnly cookie;
+/// only its SHA-256 hash is stored, so a leaked database cannot be replayed as live sessions.
+model Session {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tokenHash  String   @unique @map("token_hash")
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
 }

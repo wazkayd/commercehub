@@ -23,10 +23,18 @@ describe("isActivePath", () => {
 describe("AdminSidebar", () => {
   it("marks exactly the current section with aria-current", () => {
     usePathname.mockReturnValue("/admin/products/new");
-    render(<AdminSidebar />);
+    render(<AdminSidebar userName="Store Admin" signOut={<button>Sign out</button>} />);
 
     expect(screen.getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current");
     expect(screen.getAllByRole("link", { current: "page" })).toHaveLength(1);
+  });
+
+  it("shows who is signed in and offers sign-out", () => {
+    usePathname.mockReturnValue("/admin");
+    render(<AdminSidebar userName="Store Admin" signOut={<button>Sign out</button>} />);
+
+    expect(screen.getByText("Store Admin")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 });

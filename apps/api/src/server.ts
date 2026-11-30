@@ -22,13 +22,7 @@ const env = loadEnvOrExit();
 const logger = createLogger(env);
 const prisma = createPrismaClient(env.DATABASE_URL);
 
-const app = createApp({
-  env,
-  logger,
-  pingDatabase: async () => {
-    await prisma.$queryRaw`SELECT 1`;
-  },
-});
+const app = createApp({ env, logger, db: prisma });
 
 const server = app.listen(env.PORT, () => {
   logger.info({ port: env.PORT, env: env.NODE_ENV }, "CommerceHub API listening");

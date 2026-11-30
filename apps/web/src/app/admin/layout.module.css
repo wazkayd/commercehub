@@ -8,6 +8,19 @@
   padding: var(--space-8) var(--gutter);
 }
 
+/* Centred single panel, used before access is confirmed and when it is refused. */
+.standalone {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--gutter);
+}
+
+.standalone > * {
+  width: 100%;
+  max-width: 560px;
+}
+
 @media (max-width: 900px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);

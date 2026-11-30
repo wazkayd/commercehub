@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { SignOutButton } from "@/components/auth/SignOutButton";
+import { PanelSkeleton, StatePanel } from "@/components/ui/StatePanel";
+import { getAdminSession } from "@/lib/server/session";
 import styles from "./layout.module.css";
 
 export const metadata: Metadata = {
@@ -11,12 +17,68 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// Access control is enforced by the API and added to this layout in the identity capability.
-// Hiding navigation is never treated as authorization.
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+// Every admin screen waits on a per-request access check, so it can never be served from a
+// prerendered shell. Opting out tells Next.js not to validate this segment for instant navigation.
+export const instant = false;
+
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div className={styles.standalone}>
+          <PanelSkeleton label="Checking your access" />
+        </div>
+      }
+    >
+      <AdminGate>{children}</AdminGate>
+    </Suspense>
+  );
+}
+
+/**
+ * Decides what a visitor to /admin sees. This is a courtesy for honest users, not the
+ * security boundary: every admin API endpoint checks the role itself, so nothing here
+ * can be bypassed into real data. Admin pages must load their data from those endpoints.
+ */
+async function AdminGate({ children }: { children: ReactNode }) {
+  const session = await getAdminSession();
+
+  if (session.status === "anonymous") redirect("/sign-in?next=/admin");
+
+  if (session.status === "forbidden") {
+    return (
+      <div className={styles.standalone}>
+        <StatePanel
+          headingLevel="h1"
+          title="You do not have access to the merchant workspace"
+          actions={
+            <>
+              <Link href="/">Back to the store</Link>
+              <SignOutButton variant="text" />
+            </>
+          }
+        >
+          This area is for store administrators. If you manage this store, sign out and sign in with your
+          administrator account.
+        </StatePanel>
+      </div>
+    );
+  }
+
+  if (session.status === "unavailable") {
+    return (
+      <div className={styles.standalone}>
+        <StatePanel headingLevel="h1" title="The workspace is unavailable" actions={<Link href="/admin">Try again</Link>}>
+          We could not confirm your access because the store service is not responding. Please try again in a
+          moment.
+        </StatePanel>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.shell}>
-      <AdminSidebar />
+      <AdminSidebar userName={session.user.name} signOut={<SignOutButton variant="text" />} />
       <main id="main" className={styles.main}>
         {children}
       </main>

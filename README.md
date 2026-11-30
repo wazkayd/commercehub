@@ -3,7 +3,7 @@
 A single-merchant e-commerce platform: a customer storefront, a merchant workspace and a REST API.
 It is a portfolio project. Products are fictional and payments run in provider test mode only.
 
-**Status:** Foundation complete. Identity, catalogue, cart, checkout and orders are not built yet.
+**Status:** Foundation and identity are complete. Catalogue, cart, checkout and orders are not built yet.
 
 ## Stack
 
@@ -35,8 +35,14 @@ cp apps/api/.env.example apps/api/.env
 npm run db:up        # PostgreSQL in Docker, on host port 5433
 npm run db:deploy    # apply migrations
 npm run db:generate  # generate the Prisma client
+npm run db:seed      # create the merchant administrator from SEED_ADMIN_* in apps/api/.env
 npm run dev          # API on :4000, web on :3000
 ```
+
+The storefront is at `http://localhost:3000` and the merchant workspace at `/admin`.
+Sign in to the workspace with the `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` values from `apps/api/.env`.
+
+API tests use a separate `commercehub_test` database, created automatically on the same server.
 
 Check the API:
 
@@ -65,6 +71,18 @@ Check the API:
 | Variants | Simple variants: one option set per product, each with its own SKU and stock |
 | Payments | Paystack test mode |
 | In scope beyond the base spec | Sale pricing, wishlist, verified-purchase reviews, Buy Now |
+
+## Identity and access
+
+| Concern | Approach |
+|---|---|
+| Passwords | Argon2id. Sign-in gives one answer for a wrong password and an unknown email. |
+| Sessions | Opaque random token in an HttpOnly, SameSite=Lax cookie. Only its SHA-256 hash is stored. Seven-day sliding expiry; sign-out deletes the session on the server. |
+| Roles | `CUSTOMER` and `ADMIN`, read from the database on every request. Registration always creates a customer; administrators come from the seed script. |
+| Admin routes | One guard on the whole `/admin` API router: 401 when signed out, 403 for customers. The web workspace asks the API before rendering. |
+| CSRF | SameSite cookies plus an `Origin` / `Sec-Fetch-Site` check on every state-changing request. |
+| Same-origin API | The browser calls `/api/*` on the web origin, which Next.js forwards to the API, so the session cookie is always first-party. |
+| Abuse | Failed sign-in and registration attempts are rate-limited per address. |
 
 ## Conventions
 

@@ -22,6 +22,13 @@ const envSchema = z.object({
     .string()
     .regex(/^[A-Z]{3}$/, "STORE_CURRENCY must be a 3-letter ISO 4217 code")
     .default("NGN"),
+  /** How long a session lasts without activity. Active sessions are renewed. */
+  SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+  /**
+   * Number of reverse proxies in front of the API (the Next.js proxy counts as one).
+   * Needed so rate limiting sees the real client address rather than the proxy's.
+   */
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
 });
 
 export type Env = z.infer<typeof envSchema>;

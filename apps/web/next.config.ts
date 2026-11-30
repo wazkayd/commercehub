@@ -1,9 +1,20 @@
 import type { NextConfig } from "next";
 
+const API_URL = process.env.API_URL ?? "http://localhost:4000";
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  transpilePackages: ["@commercehub/contracts"],
+
+  /**
+   * The browser only ever talks to this origin; `/api/*` is forwarded to the API server.
+   * That keeps the session cookie first-party (browsers increasingly block third-party
+   * cookies) and means the API never needs to be opened to cross-origin browser calls.
+   */
+  async rewrites() {
+    return [{ source: "/api/:path*", destination: `${API_URL}/:path*` }];
+  },
 };
 
 export default nextConfig;

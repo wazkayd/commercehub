@@ -22,7 +22,8 @@
     "db:down": "docker compose down",
     "db:migrate": "npm run db:migrate --workspace @commercehub/api",
     "db:deploy": "npm run db:deploy --workspace @commercehub/api",
-    "db:generate": "npm run db:generate --workspace @commercehub/api"
+    "db:generate": "npm run db:generate --workspace @commercehub/api",
+    "db:seed": "npm run db:seed --workspace @commercehub/api"
   },
   "devDependencies": {
     "concurrently": "^10.0.7"

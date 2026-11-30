@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ComponentType, SVGProps } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 import {
   BoxIcon,
   ChartIcon,
@@ -39,7 +39,13 @@ export function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AdminSidebar() {
+interface AdminSidebarProps {
+  userName: string;
+  /** Sign-out control, supplied by the layout. */
+  signOut: ReactNode;
+}
+
+export function AdminSidebar({ userName, signOut }: AdminSidebarProps) {
   const pathname = usePathname();
 
   return (
@@ -66,6 +72,13 @@ export function AdminSidebar() {
           })}
         </ul>
       </nav>
+      <div className={styles.account}>
+        <p className={styles.accountName}>
+          <span className="visually-hidden">Signed in as </span>
+          {userName}
+        </p>
+        {signOut}
+      </div>
     </aside>
   );
 }
