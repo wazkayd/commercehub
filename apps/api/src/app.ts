@@ -19,6 +19,8 @@ import { createLocalDiskStorage, type ImageStorage } from "./modules/catalogue/i
 import { createProductService } from "./modules/catalogue/product.service";
 import { createStorefrontRouter } from "./modules/catalogue/storefront.routes";
 import { createStorefrontService } from "./modules/catalogue/storefront.service";
+import { createEngagementRouter } from "./modules/engagement/engagement.routes";
+import { createEngagementService } from "./modules/engagement/engagement.service";
 import { createHealthRouter, type DatabasePing } from "./modules/health/health.routes";
 import { authenticate } from "./modules/identity/auth.middleware";
 import { createAdminRouter, createAuthRouter } from "./modules/identity/identity.routes";
@@ -189,6 +191,8 @@ export function buildApp(deps: AppDependencies): { app: Express; orders: OrderSe
   );
 
   const storefront = createStorefrontService(db, { currency: env.STORE_CURRENCY, mediaBaseUrl: env.MEDIA_BASE_URL });
+  // Before the storefront router, so "/products/:slug/reviews" is matched here.
+  app.use(createEngagementRouter(createEngagementService(db, storefront)));
   app.use(createStorefrontRouter(storefront));
   app.use("/cart", createCartRouter(carts, cartCookie));
   // Registered before the order router so "/orders" (the list) is not read as an order reference.

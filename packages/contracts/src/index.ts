@@ -3,6 +3,7 @@ export * from "./auth";
 export * from "./cart";
 export * from "./catalogue";
 export * from "./checkout";
+export * from "./engagement";
 export * from "./errors";
 export * from "./fulfilment";
 export * from "./health";

@@ -4,6 +4,7 @@ import {
   type Availability,
   type ProductCard,
   type ProductCardList,
+  type RatingSummary,
   type StorefrontCategory,
   type StorefrontProductQuery,
   type StorefrontProductResponse,
@@ -54,7 +55,24 @@ const ORDER_BY: Record<StorefrontProductQuery["sort"], Prisma.Sql> = {
 export function createStorefrontService(db: PrismaClient, options: StorefrontOptions) {
   const imageUrl = (storageKey: string) => `${options.mediaBaseUrl}/${storageKey}`;
 
-  function toCard(row: CardRow): ProductCard | null {
+  /** Review averages for the given products. Products without reviews are simply absent. */
+  async function ratingsFor(productIds: string[]): Promise<Map<string, RatingSummary>> {
+    if (productIds.length === 0) return new Map();
+    const groups = await db.review.groupBy({
+      by: ["productId"],
+      where: { productId: { in: productIds } },
+      _avg: { rating: true },
+      _count: { _all: true },
+    });
+    return new Map(
+      groups.map((group) => [
+        group.productId,
+        { average: Math.round((group._avg.rating ?? 0) * 10) / 10, count: group._count._all },
+      ]),
+    );
+  }
+
+  function toCard(row: CardRow, ratings: Map<string, RatingSummary>): ProductCard | null {
     // The cheapest version sets the headline price; ties go to the one that is discounted.
     const cheapest = [...row.variants].sort(
       (a, b) => a.priceMinor - b.priceMinor || (b.compareAtPriceMinor ?? 0) - (a.compareAtPriceMinor ?? 0),
@@ -73,22 +91,29 @@ export function createStorefrontService(db: PrismaClient, options: StorefrontOpt
       hasPriceRange: row.variants.some((variant) => variant.priceMinor !== cheapest.priceMinor),
       currency: options.currency,
       inStock: row.variants.some((variant) => variant.stockOnHand > 0),
+      rating: ratings.get(row.id) ?? null,
     };
   }
 
   /** Loads cards for the given ids, preserving the order of `ids`. */
   async function cardsFor(ids: string[]): Promise<ProductCard[]> {
     if (ids.length === 0) return [];
-    const rows = await db.product.findMany({ where: { id: { in: ids }, status: "ACTIVE" }, select: cardSelect });
+    const [rows, ratings] = await Promise.all([
+      db.product.findMany({ where: { id: { in: ids }, status: "ACTIVE" }, select: cardSelect }),
+      ratingsFor(ids),
+    ]);
     const byId = new Map(rows.map((row) => [row.id, row]));
     return ids.flatMap((id) => {
       const row = byId.get(id);
-      const card = row ? toCard(row) : null;
+      const card = row ? toCard(row, ratings) : null;
       return card ? [card] : [];
     });
   }
 
   return {
+    /** Cards for specific products, in the order given. Hidden products are left out. */
+    cardsByIds: cardsFor,
+
     /** Two-level category tree. Counts cover ACTIVE products, with parents including their children. */
     async listCategories(): Promise<StorefrontCategory[]> {
       const [categories, counts] = await Promise.all([
@@ -201,6 +226,7 @@ export function createStorefrontService(db: PrismaClient, options: StorefrontOpt
         take: RELATED_LIMIT,
         select: cardSelect,
       });
+      const ratings = await ratingsFor([row.id, ...relatedRows.map((related) => related.id)]);
 
       return {
         product: {
@@ -225,9 +251,10 @@ export function createStorefrontService(db: PrismaClient, options: StorefrontOpt
             maxQuantity: Math.max(0, Math.min(variant.stockOnHand, MAX_QUANTITY_PER_ITEM)),
           })),
           images: row.images.map((image) => ({ id: image.id, url: imageUrl(image.storageKey), altText: image.altText })),
+          rating: ratings.get(row.id) ?? null,
         },
         related: relatedRows.flatMap((related) => {
-          const card = toCard(related);
+          const card = toCard(related, ratings);
           return card ? [card] : [];
         }),
       };

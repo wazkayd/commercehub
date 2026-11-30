@@ -147,7 +147,7 @@ describe("GET /products", () => {
     const response = await request(app).get("/products");
 
     expect(Object.keys(response.body.items[0]).sort()).toEqual(
-      ["categoryName", "compareAtPriceMinor", "currency", "hasPriceRange", "id", "image", "inStock", "name", "priceMinor", "slug"].sort(),
+      ["categoryName", "compareAtPriceMinor", "currency", "hasPriceRange", "id", "image", "inStock", "name", "priceMinor", "rating", "slug"].sort(),
     );
   });
 

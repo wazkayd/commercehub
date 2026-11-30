@@ -35,6 +35,8 @@ model User {
   cart               Cart?
   orders             Order[]
   orderStatusChanges OrderStatusHistory[]
+  wishlistItems      WishlistItem[]
+  reviews            Review[]
 
   @@map("users")
 }
@@ -96,8 +98,10 @@ model Product {
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  variants ProductVariant[]
-  images   ProductImage[]
+  variants      ProductVariant[]
+  images        ProductImage[]
+  wishlistItems WishlistItem[]
+  reviews       Review[]
 
   @@index([categoryId])
   @@index([status])
@@ -355,4 +359,33 @@ model OrderStatusHistory {
 
   @@index([orderId, createdAt])
   @@map("order_status_history")
+}
+/// A product a signed-in customer has saved for later.
+model WishlistItem {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([userId, productId])
+  @@map("wishlist_items")
+}
+
+/// A customer's review of a product they have received. One per customer per product;
+/// writing again replaces it. CHECK (rating BETWEEN 1 AND 5) in the migration SQL.
+model Review {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([productId, userId])
+  @@index([productId, createdAt])
+  @@map("reviews")
 }

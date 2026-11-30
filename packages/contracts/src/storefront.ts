@@ -65,6 +65,14 @@ export const storefrontProductQuerySchema = z.object({
 });
 export type StorefrontProductQuery = z.infer<typeof storefrontProductQuerySchema>;
 
+/** Review summary for a product. Null until at least one customer has reviewed it: no invented ratings. */
+export const ratingSummarySchema = z.object({
+  /** Mean rating, 1 to 5, rounded to one decimal place. */
+  average: z.number().min(1).max(5),
+  count: z.number().int().positive(),
+});
+export type RatingSummary = z.infer<typeof ratingSummarySchema>;
+
 export const productCardSchema = z.object({
   id: z.uuid(),
   slug: z.string(),
@@ -79,6 +87,7 @@ export const productCardSchema = z.object({
   hasPriceRange: z.boolean(),
   currency: z.string(),
   inStock: z.boolean(),
+  rating: ratingSummarySchema.nullable(),
 });
 export type ProductCard = z.infer<typeof productCardSchema>;
 
@@ -120,6 +129,7 @@ export const storefrontProductSchema = z.object({
   optionName: z.string().nullable(),
   variants: z.array(storefrontVariantSchema).min(1),
   images: z.array(z.object({ id: z.uuid(), url: z.string(), altText: z.string() })),
+  rating: ratingSummarySchema.nullable(),
 });
 export type StorefrontProduct = z.infer<typeof storefrontProductSchema>;
 
