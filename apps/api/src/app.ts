@@ -25,6 +25,7 @@ import { createAdminRouter, createAuthRouter } from "./modules/identity/identity
 import { createIdentityService } from "./modules/identity/identity.service";
 import { sessionCookieConfig } from "./modules/identity/session-cookie";
 import { createSessionService } from "./modules/identity/session.service";
+import { createAnalyticsService } from "./modules/analytics/analytics.service";
 import { createInventoryService } from "./modules/inventory/inventory.service";
 import { createFulfilmentAdminRouter, createOrderHistoryRouter } from "./modules/orders/fulfilment.routes";
 import { createFulfilmentService } from "./modules/orders/fulfilment.service";
@@ -45,6 +46,7 @@ export interface AppDependencies {
     | "MEDIA_STORAGE_DIR"
     | "MEDIA_BASE_URL"
     | "WEB_BASE_URL"
+    | "STORE_TIME_ZONE"
     | "PAYSTACK_SECRET_KEY"
   >;
   logger: Logger;
@@ -177,11 +179,12 @@ export function buildApp(deps: AppDependencies): { app: Express; orders: OrderSe
   });
   const fulfilment = createFulfilmentService(db, { now: deps.now });
   const inventory = createInventoryService(db);
+  const analytics = createAnalyticsService(db, { currency: env.STORE_CURRENCY, timeZone: env.STORE_TIME_ZONE, now: deps.now });
   app.use(
     "/admin",
     createAdminRouter([
       createCatalogueAdminRouter({ categories, products }),
-      createFulfilmentAdminRouter(fulfilment, inventory),
+      createFulfilmentAdminRouter(fulfilment, inventory, analytics),
     ]),
   );
 

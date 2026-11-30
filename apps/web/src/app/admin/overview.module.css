@@ -1,0 +1,206 @@
+.page {
+  display: grid;
+  gap: var(--space-6);
+}
+
+/* ---- Period filter ---- */
+
+.ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.range {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.range:hover {
+  border-color: var(--color-brand);
+}
+
+.range[aria-current] {
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+  color: var(--color-text-on-brand);
+}
+
+/* ---- Stat tiles ---- */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-4);
+}
+
+.tile {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.tileLabel {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+/* Proportional figures: equal-width digits look loose at this size. */
+.tileValue {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.tileDelta,
+.tileHint {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+/* Direction is stated by the sign and arrow as well as the colour. */
+.up {
+  color: var(--color-success);
+  font-weight: 700;
+}
+
+.down {
+  color: var(--color-danger);
+  font-weight: 700;
+}
+
+.flat {
+  font-weight: 700;
+}
+
+/* ---- Cards ---- */
+
+.card {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.cardTitle {
+  font-size: var(--text-lg);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.muted {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.viewAll,
+.link {
+  color: var(--color-brand);
+  font-weight: 650;
+}
+
+.viewAll {
+  font-size: var(--text-sm);
+}
+
+.viewAll:hover,
+.link:hover {
+  text-decoration: underline;
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.rowMeta {
+  color: var(--color-text-secondary);
+}
+
+.rowEnd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.amount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.low {
+  color: var(--color-danger);
+  font-weight: 700;
+}
+
+.task {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.list li:last-child .task {
+  border-bottom: 0;
+}
+
+.task:hover {
+  color: var(--color-brand);
+}
+
+.taskCount {
+  min-width: 2ch;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+@media (max-width: 1000px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

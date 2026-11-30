@@ -23,6 +23,18 @@ const envSchema = z
     .string()
     .regex(/^[A-Z]{3}$/, "STORE_CURRENCY must be a 3-letter ISO 4217 code")
     .default("NGN"),
+  /** IANA time zone the store reports in. Sales are grouped into days at midnight here. */
+  STORE_TIME_ZONE: z
+    .string()
+    .refine((value) => {
+      try {
+        new Intl.DateTimeFormat("en", { timeZone: value });
+        return true;
+      } catch {
+        return false;
+      }
+    }, "STORE_TIME_ZONE must be an IANA time zone such as Africa/Lagos")
+    .default("Africa/Lagos"),
   /** Directory where uploaded product images are written (local-disk storage). */
   MEDIA_STORAGE_DIR: z.string().min(1).default("./storage/media"),
   /** Prefix that turns a stored image key into a browser URL. A path on the web origin, or a CDN URL. */

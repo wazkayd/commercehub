@@ -31,6 +31,7 @@ export function buildTestServices(overrides: Partial<AppDependencies> = {}) {
       MEDIA_STORAGE_DIR: TEST_MEDIA_DIR,
       MEDIA_BASE_URL: "/api/media",
       WEB_BASE_URL: "http://localhost:3000",
+      STORE_TIME_ZONE: "Africa/Lagos",
       PAYSTACK_SECRET_KEY: undefined,
     },
     logger: pino({ level: "silent" }),

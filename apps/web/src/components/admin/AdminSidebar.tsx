@@ -3,16 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType, ReactNode, SVGProps } from "react";
-import {
-  BoxIcon,
-  ChartIcon,
-  ClipboardIcon,
-  HomeIcon,
-  LayersIcon,
-  SettingsIcon,
-  TagIcon,
-  UsersIcon,
-} from "../icons";
+import { BoxIcon, ClipboardIcon, HomeIcon, LayersIcon, TagIcon } from "../icons";
 import { Logo } from "../Logo";
 import styles from "./AdminSidebar.module.css";
 
@@ -28,9 +19,6 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/admin/products", label: "Products", icon: BoxIcon },
   { href: "/admin/categories", label: "Categories", icon: TagIcon },
   { href: "/admin/inventory", label: "Inventory", icon: LayersIcon },
-  { href: "/admin/customers", label: "Customers", icon: UsersIcon },
-  { href: "/admin/analytics", label: "Analytics", icon: ChartIcon },
-  { href: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ];
 
 /** "/admin" is active only on an exact match; sections are active for their sub-pages too. */

@@ -1,0 +1,150 @@
+.wrap {
+  /* Validated for chart marks on a white surface: lightness band, chroma floor and 3:1 contrast. */
+  --chart-series: #1f9d6d;
+  --chart-grid: #edf0ed;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.empty {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.frame {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+}
+
+.svg {
+  display: block;
+  max-width: none;
+  touch-action: pan-y;
+}
+
+/* Recessive chrome: solid hairlines one step off the surface. */
+.grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+
+/* Axis text wears text tokens, never the series colour. */
+.yLabel,
+.xLabel {
+  fill: var(--color-text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.yLabel {
+  text-anchor: end;
+  dominant-baseline: middle;
+}
+
+.line {
+  fill: none;
+  stroke: var(--chart-series);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.area {
+  fill: var(--chart-series);
+  opacity: 0.1;
+}
+
+/* A surface-coloured ring keeps the marker legible where it sits on the line. */
+.dot {
+  fill: var(--chart-series);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+.crosshair {
+  stroke: var(--color-text-secondary);
+  stroke-width: 1;
+}
+
+.tooltip {
+  position: absolute;
+  top: 12px;
+  display: grid;
+  gap: 2px;
+  max-width: 240px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+  pointer-events: none;
+}
+
+/* The value leads; the label follows. */
+.tooltipValue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.key {
+  width: 12px;
+  height: 2px;
+  background: var(--chart-series);
+  border-radius: 1px;
+}
+
+.tooltipMeta {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.details {
+  font-size: var(--text-sm);
+}
+
+.summary {
+  display: inline-block;
+  padding: var(--space-1) 0;
+  color: var(--color-brand);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tableScroll {
+  max-height: 280px;
+  margin-top: var(--space-2);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  font-weight: 400;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-weight: 650;
+}
+
+.numeric {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}

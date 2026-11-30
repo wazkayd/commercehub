@@ -3,7 +3,7 @@
 A single-merchant e-commerce platform: a customer storefront, a merchant workspace and a REST API.
 It is a portfolio project. Products are fictional and payments run in provider test mode only.
 
-**Status:** Foundation, identity, catalogue management, the storefront, cart, checkout, payments, order fulfilment and inventory are complete. Merchant insights and release hardening are not built yet.
+**Status:** All product capabilities are built: identity, catalogue, storefront, cart, checkout, payments, fulfilment, inventory and merchant insights. Release hardening (end-to-end tests, performance, deployment and demo data) is not done yet.
 
 ## Stack
 
@@ -152,6 +152,17 @@ The Paystack adapter is covered by tests against recorded response shapes. It ha
 | Stock adjustments | Restock, damage or correction, each with the actor and reason. A removal is a conditional update and cannot take stock below zero, even under simultaneous requests. |
 | Ledger | Append-only. The running balance shown in stock history is computed from the entries with a window function, so it cannot drift from them. |
 | Low stock | Each item has its own threshold; the inventory list can be filtered to items at or below it. |
+
+## Merchant insights
+
+| Concern | Approach |
+|---|---|
+| Source | Every figure is computed from orders and payments on request. Nothing is estimated or seeded. |
+| Revenue | Counted on the day the payment was confirmed, and only while that payment stands. Unpaid, failed and refunded orders add nothing. |
+| Periods | Last 7, 30 or 90 days, each compared with the same number of days before it. |
+| Days | Cut at midnight in the store's time zone (`STORE_TIME_ZONE`, default `Africa/Lagos`), not UTC. |
+| Checkout completion | Share of started checkouts whose payment completed. Shown instead of a "conversion rate", because the store does not track visits. |
+| Chart | One line of daily revenue with a keyboard-accessible readout and a table view of the same data. Colour validated for chart use. |
 
 ## Conventions
 

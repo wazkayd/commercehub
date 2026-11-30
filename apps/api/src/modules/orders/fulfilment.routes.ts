@@ -1,5 +1,6 @@
 import {
   adminOrderQuerySchema,
+  analyticsQuerySchema,
   inventoryQuerySchema,
   orderTransitionSchema,
   pageQuerySchema,
@@ -9,6 +10,7 @@ import {
 import { Router } from "express";
 import { HttpError } from "../../http/errors";
 import { parseBody, parseQuery, uuidParam } from "../../http/validate";
+import type { AnalyticsService } from "../analytics/analytics.service";
 import { getAuth, requireAuth } from "../identity/auth.middleware";
 import type { InventoryService } from "../inventory/inventory.service";
 import type { FulfilmentService } from "./fulfilment.service";
@@ -33,8 +35,17 @@ export function createOrderHistoryRouter(fulfilment: FulfilmentService): Router 
 }
 
 /** Merchant order queue and inventory. Mounted inside /admin, behind the ADMIN guard. */
-export function createFulfilmentAdminRouter(fulfilment: FulfilmentService, inventory: InventoryService): Router {
+export function createFulfilmentAdminRouter(
+  fulfilment: FulfilmentService,
+  inventory: InventoryService,
+  analytics: AnalyticsService,
+): Router {
   const router = Router();
+
+  router.get("/analytics/summary", async (req, res) => {
+    const { days } = parseQuery(analyticsQuerySchema, req);
+    res.json(await analytics.summary(days));
+  });
 
   router.get("/orders", async (req, res) => {
     res.json(await fulfilment.adminList(parseQuery(adminOrderQuerySchema, req)));
