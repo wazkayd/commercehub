@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import path from "node:path";
 import cookieParser from "cookie-parser";
 import cors from "cors";
@@ -11,7 +11,7 @@ import { errorHandler, notFoundHandler } from "./http/error-handler";
 import { createCredentialLimiter, type RateLimitOptions } from "./http/rate-limit";
 import type { Logger } from "./lib/logger";
 import type { PrismaClient } from "./lib/prisma";
-import { cartCookieConfig, clearCartCookie, createCartRouter, readGuestCartToken } from "./modules/cart/cart.routes";
+import { cartCookieConfig, cartOwner, clearCartCookie, createCartRouter, readGuestCartToken } from "./modules/cart/cart.routes";
 import { createCartService } from "./modules/cart/cart.service";
 import { createCatalogueAdminRouter } from "./modules/catalogue/catalogue.admin.routes";
 import { createCategoryService } from "./modules/catalogue/category.service";
@@ -25,6 +25,11 @@ import { createAdminRouter, createAuthRouter } from "./modules/identity/identity
 import { createIdentityService } from "./modules/identity/identity.service";
 import { sessionCookieConfig } from "./modules/identity/session-cookie";
 import { createSessionService } from "./modules/identity/session.service";
+import { createOrderRouter, createSimulatedPaymentRouter, createWebhookRouter } from "./modules/orders/order.routes";
+import { createOrderService, type OrderService } from "./modules/orders/order.service";
+import type { PaymentProvider } from "./modules/payments/payment-provider";
+import { createPaystackProvider } from "./modules/payments/paystack.provider";
+import { createSimulatedProvider, type SimulatedProvider } from "./modules/payments/simulated.provider";
 
 export interface AppDependencies {
   env: Pick<
@@ -36,9 +41,13 @@ export interface AppDependencies {
     | "STORE_CURRENCY"
     | "MEDIA_STORAGE_DIR"
     | "MEDIA_BASE_URL"
+    | "WEB_BASE_URL"
+    | "PAYSTACK_SECRET_KEY"
   >;
   logger: Logger;
   db: PrismaClient;
+  /** Overridable so tests can script payment outcomes. */
+  paymentProvider?: PaymentProvider;
   /** Overridable so tests can observe or fail file writes. */
   imageStorage?: ImageStorage;
   /** Overridable so tests can simulate a database outage. */
@@ -57,6 +66,11 @@ const DEFAULT_CREDENTIAL_RATE_LIMIT: RateLimitOptions = { windowMs: 15 * 60 * 10
  * real HTTP stack against a test database without a listening port.
  */
 export function createApp(deps: AppDependencies): Express {
+  return buildApp(deps).app;
+}
+
+/** As `createApp`, but also exposes the services that background jobs need. */
+export function buildApp(deps: AppDependencies): { app: Express; orders: OrderService } {
   const { env, db } = deps;
   const app = express();
 
@@ -102,6 +116,24 @@ export function createApp(deps: AppDependencies): Express {
     }),
   );
 
+  // No real key configured: use the stand-in provider. Configuration forbids that in production.
+  const paymentProvider =
+    deps.paymentProvider ??
+    (env.PAYSTACK_SECRET_KEY
+      ? createPaystackProvider(env.PAYSTACK_SECRET_KEY)
+      : createSimulatedProvider({ webBaseUrl: env.WEB_BASE_URL, signingSecret: randomBytes(32).toString("hex") }));
+  const orders = createOrderService(db, {
+    currency: env.STORE_CURRENCY,
+    provider: paymentProvider,
+    callbackUrl: `${env.WEB_BASE_URL}/checkout/complete`,
+    logger: deps.logger,
+    now: deps.now,
+  });
+
+  // Before the origin check and JSON parser: webhooks come from the provider's servers and
+  // must be verified against their exact raw bytes.
+  app.use("/webhooks", createWebhookRouter(orders, paymentProvider));
+
   app.use(verifyRequestOrigin(env.CORS_ORIGINS));
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
@@ -126,6 +158,8 @@ export function createApp(deps: AppDependencies): Express {
       onSignedIn: async (req, res, userId) => {
         const guestToken = readGuestCartToken(req, cartCookie);
         if (!guestToken) return;
+        // Orders first: they are found by the same token the cart merge is about to retire.
+        await orders.adoptGuestOrders(guestToken, userId);
         await carts.mergeGuestCart(guestToken, userId);
         clearCartCookie(res, cartCookie);
       },
@@ -143,9 +177,13 @@ export function createApp(deps: AppDependencies): Express {
   const storefront = createStorefrontService(db, { currency: env.STORE_CURRENCY, mediaBaseUrl: env.MEDIA_BASE_URL });
   app.use(createStorefrontRouter(storefront));
   app.use("/cart", createCartRouter(carts, cartCookie));
+  app.use(createOrderRouter(orders, (req) => cartOwner(req, cartCookie)));
+  if ("decide" in paymentProvider) {
+    app.use("/simulated-payments", createSimulatedPaymentRouter(paymentProvider as SimulatedProvider));
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);
 
-  return app;
+  return { app, orders };
 }

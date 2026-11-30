@@ -2,7 +2,7 @@ import os from "node:os";
 import path from "node:path";
 import { pino } from "pino";
 import request from "supertest";
-import { createApp, type AppDependencies } from "../src/app";
+import { buildApp, type AppDependencies } from "../src/app";
 import { createPrismaClient } from "../src/lib/prisma";
 import { hashPassword } from "../src/modules/identity/password";
 import { testDatabaseUrl } from "./test-database";
@@ -16,7 +16,12 @@ export const db = createPrismaClient(testDatabaseUrl());
 export const TEST_MEDIA_DIR = path.join(os.tmpdir(), "commercehub-test-media");
 
 export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
-  return createApp({
+  return buildTestServices(overrides).app;
+}
+
+/** As `buildTestApp`, plus the services background jobs use (for example the expiry sweep). */
+export function buildTestServices(overrides: Partial<AppDependencies> = {}) {
+  return buildApp({
     env: {
       CORS_ORIGINS: [ALLOWED_ORIGIN],
       NODE_ENV: "test",
@@ -25,6 +30,8 @@ export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
       STORE_CURRENCY: "NGN",
       MEDIA_STORAGE_DIR: TEST_MEDIA_DIR,
       MEDIA_BASE_URL: "/api/media",
+      WEB_BASE_URL: "http://localhost:3000",
+      PAYSTACK_SECRET_KEY: undefined,
     },
     logger: pino({ level: "silent" }),
     db,
@@ -36,7 +43,7 @@ export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
 
 export async function resetDatabase(): Promise<void> {
   await db.$executeRawUnsafe(
-    'TRUNCATE TABLE "cart_items", "carts", "inventory_movements", "product_images", "product_variants", "products", "categories", "sessions", "users" CASCADE',
+    'TRUNCATE TABLE "payment_events", "order_status_history", "payments", "order_items", "orders", "cart_items", "carts", "inventory_movements", "product_images", "product_variants", "products", "categories", "sessions", "users" CASCADE',
   );
 }
 

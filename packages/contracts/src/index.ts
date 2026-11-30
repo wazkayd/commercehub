@@ -1,6 +1,7 @@
 export * from "./auth";
 export * from "./cart";
 export * from "./catalogue";
+export * from "./checkout";
 export * from "./errors";
 export * from "./health";
 export * from "./money";

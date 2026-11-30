@@ -29,7 +29,7 @@ export function readGuestCartToken(req: Request, config: CartCookieConfig): stri
 }
 
 /** A signed-in visitor always uses their account's cart; otherwise the browser's cookie cart. */
-function cartOwner(req: Request, config: CartCookieConfig): CartOwner | null {
+export function cartOwner(req: Request, config: CartCookieConfig): CartOwner | null {
   if (req.auth) return { kind: "user", userId: req.auth.user.id };
   const token = readGuestCartToken(req, config);
   return token ? { kind: "guest", token } : null;

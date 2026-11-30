@@ -33,6 +33,7 @@ model User {
   sessions           Session[]
   inventoryMovements InventoryMovement[]
   cart               Cart?
+  orders             Order[]
 
   @@map("users")
 }
@@ -126,7 +127,8 @@ model ProductVariant {
   updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   movements InventoryMovement[]
-  cartItems CartItem[]
+  cartItems  CartItem[]
+  orderItems OrderItem[]
 
   @@index([productId])
   @@map("product_variants")
@@ -151,6 +153,10 @@ enum InventoryReason {
   RESTOCK
   CORRECTION
   DAMAGE
+  /// Stock set aside for an order at checkout.
+  RESERVATION
+  /// Reserved stock returned because the order was cancelled.
+  RELEASE
 }
 
 /// Append-only ledger of every stock change: who, why, when and by how much.
@@ -164,6 +170,9 @@ model InventoryMovement {
   note          String?
   actorId       String?         @map("actor_id") @db.Uuid
   actor         User?           @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  /// The order that caused this movement, for reservations and releases.
+  orderId       String?         @map("order_id") @db.Uuid
+  order         Order?          @relation(fields: [orderId], references: [id], onDelete: SetNull)
   createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([variantId, createdAt])
@@ -202,4 +211,142 @@ model CartItem {
 
   @@unique([cartId, variantId])
   @@map("cart_items")
+}
+enum OrderStatus {
+  /// Created and stock reserved; waiting for the payment provider to confirm.
+  PENDING_PAYMENT
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  /// Payment failed, was abandoned or expired. Reserved stock has been released.
+  CANCELLED
+}
+
+enum PaymentStatus {
+  INITIALIZED
+  SUCCEEDED
+  FAILED
+  /// Money was received but the order could not be honoured (late payment after the
+  /// reservation expired, or a wrong amount). A person must refund it.
+  REFUND_DUE
+}
+
+enum DeliveryMethod {
+  STANDARD
+  EXPRESS
+}
+
+/// A customer's purchase. Amounts and item details are snapshots taken at checkout:
+/// later catalogue changes never alter what an order says was bought or charged.
+model Order {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  /// Human-friendly identifier shown to the customer, e.g. CH-7K2M9QXD.
+  reference      String         @unique
+  userId         String?        @map("user_id") @db.Uuid
+  user           User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// For guest orders: hash of the browser's cart token, so that browser can view the order.
+  guestTokenHash String?        @map("guest_token_hash")
+  /// Client-generated per checkout attempt; a repeated submit returns the same order.
+  idempotencyKey String         @unique @map("idempotency_key") @db.Uuid
+  status         OrderStatus    @default(PENDING_PAYMENT)
+  email          String
+  currency       String         @db.Char(3)
+  subtotalMinor  Int            @map("subtotal_minor")
+  deliveryMinor  Int            @map("delivery_minor")
+  totalMinor     Int            @map("total_minor")
+  deliveryMethod DeliveryMethod @map("delivery_method")
+  shippingName   String         @map("shipping_name")
+  shippingPhone  String         @map("shipping_phone")
+  shippingLine1  String         @map("shipping_line1")
+  shippingLine2  String?        @map("shipping_line2")
+  shippingCity   String         @map("shipping_city")
+  shippingState  String         @map("shipping_state")
+  /// While PENDING_PAYMENT: when the stock reservation lapses.
+  expiresAt      DateTime       @map("expires_at") @db.Timestamptz(3)
+  paidAt         DateTime?      @map("paid_at") @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  items     OrderItem[]
+  payment   Payment?
+  history   OrderStatusHistory[]
+  movements InventoryMovement[]
+
+  @@index([userId, createdAt])
+  @@index([guestTokenHash])
+  @@index([status, expiresAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  orderId        String         @map("order_id") @db.Uuid
+  order          Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId      String         @map("variant_id") @db.Uuid
+  variant        ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  productName    String         @map("product_name")
+  productSlug    String         @map("product_slug")
+  optionName     String?        @map("option_name")
+  optionValue    String?        @map("option_value")
+  sku            String
+  unitPriceMinor Int            @map("unit_price_minor")
+  quantity       Int
+  lineTotalMinor Int            @map("line_total_minor")
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+/// One payment attempt per order. `reference` is the identifier shared with the provider.
+model Payment {
+  id                    String        @id @default(uuid(7)) @db.Uuid
+  orderId               String        @unique @map("order_id") @db.Uuid
+  order                 Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider              String
+  reference             String        @unique
+  amountMinor           Int           @map("amount_minor")
+  currency              String        @db.Char(3)
+  status                PaymentStatus @default(INITIALIZED)
+  providerTransactionId String?       @map("provider_transaction_id")
+  authorizationUrl      String?       @map("authorization_url")
+  /// Why the payment did not complete normally, for support staff. Never shown raw to customers.
+  failureReason         String?       @map("failure_reason")
+  settledAt             DateTime?     @map("settled_at") @db.Timestamptz(3)
+  createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("payments")
+}
+
+/// Receipt for every verified webhook delivery. The unique `dedupeKey` is what makes
+/// webhook handling idempotent: a redelivered event cannot be recorded, or acted on, twice.
+model PaymentEvent {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  provider   String
+  dedupeKey  String   @unique @map("dedupe_key")
+  type       String
+  reference  String?
+  /// A trimmed summary of the event. Card and customer details are not stored.
+  summary    Json
+  outcome    String
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  @@index([reference])
+  @@map("payment_events")
+}
+
+model OrderStatusHistory {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  orderId    String       @map("order_id") @db.Uuid
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus OrderStatus? @map("from_status")
+  toStatus   OrderStatus  @map("to_status")
+  /// Null when the system made the change (payment confirmation, expiry).
+  actorId    String?      @map("actor_id") @db.Uuid
+  note       String?
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([orderId, createdAt])
+  @@map("order_status_history")
 }
