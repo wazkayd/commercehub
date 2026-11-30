@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CartIcon, HeartIcon, SearchIcon, UserIcon } from "../icons";
+import { CartLink } from "../cart/CartLink";
+import { HeartIcon, SearchIcon, UserIcon } from "../icons";
 import { Logo } from "../Logo";
 import styles from "./StoreHeader.module.css";
 
@@ -10,12 +11,7 @@ const NAV_LINKS = [
   { href: "/shop?sale=true", label: "Sale" },
 ] as const;
 
-interface StoreHeaderProps {
-  /** Number of items in the cart. Wired to the real cart in the cart capability. */
-  cartCount?: number;
-}
-
-export function StoreHeader({ cartCount = 0 }: StoreHeaderProps) {
+export function StoreHeader() {
   return (
     <header className={styles.header}>
       <a href="#main" className={styles.skipLink}>
@@ -49,18 +45,7 @@ export function StoreHeader({ cartCount = 0 }: StoreHeaderProps) {
             <Link href="/account/wishlist" className={styles.iconLink} aria-label="Wishlist">
               <HeartIcon />
             </Link>
-            <Link
-              href="/cart"
-              className={styles.iconLink}
-              aria-label={cartCount === 1 ? "Cart, 1 item" : `Cart, ${cartCount} items`}
-            >
-              <CartIcon />
-              {cartCount > 0 ? (
-                <span className={styles.badge} aria-hidden="true">
-                  {cartCount > 99 ? "99+" : cartCount}
-                </span>
-              ) : null}
-            </Link>
+            <CartLink />
           </div>
         </div>
 

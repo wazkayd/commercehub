@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api-client";
+import { AUTH_CHANGED_EVENT } from "../cart/CartProvider";
 import { Button } from "../ui/Button";
 
 interface SignOutButtonProps {
@@ -20,6 +21,7 @@ export function SignOutButton({ variant = "secondary", className }: SignOutButto
     setFailed(false);
     try {
       await apiRequest("/auth/logout", { method: "POST" });
+      window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
       router.replace("/");
       router.refresh();
     } catch {

@@ -3,7 +3,7 @@
 A single-merchant e-commerce platform: a customer storefront, a merchant workspace and a REST API.
 It is a portfolio project. Products are fictional and payments run in provider test mode only.
 
-**Status:** Foundation, identity, catalogue management and the public storefront catalogue are complete. Cart, checkout and orders are not built yet.
+**Status:** Foundation, identity, catalogue management, the public storefront and the cart are complete. Checkout, payments and orders are not built yet.
 
 ## Stack
 
@@ -105,6 +105,19 @@ Check the API:
 | Query | Filters and sorting use per-product aggregates (lowest price, total stock) in one parameterised SQL query. |
 | Stock | The public sees an availability level and an order limit, never the exact count. |
 | Not found | A missing product renders the not-found page with a `noindex` tag. Because pages stream, the HTTP status is 200; this is the documented Next.js behaviour. |
+
+## Cart
+
+| Concern | Approach |
+|---|---|
+| Ownership | A guest cart is tied to an HttpOnly cookie token (only its hash is stored). A signed-in customer's cart belongs to the account and follows them across devices. |
+| Sign-in | The guest cart merges into the account cart on sign-in or registration, with quantities capped at the per-item limit. |
+| Prices | The client sends a variant id and a quantity, never a price. Every response recomputes totals from the catalogue. |
+| Limits | Stock and a ten-per-item limit are enforced on every add and update, and hold under simultaneous requests. |
+| Catalogue drift | Each line reports whether it is still buyable and whether its price changed since the customer saw it. "Update cart" reconciles the cart with the catalogue. |
+| Isolation | No cart id appears in any URL; a visitor can only reach their own cart's lines. |
+
+Stock is not reserved while an item sits in a cart. It is claimed at checkout.
 
 ## Conventions
 

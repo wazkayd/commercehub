@@ -1,0 +1,116 @@
+import type { Cart, StorefrontProduct } from "@commercehub/contracts";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CartProvider } from "../cart/CartProvider";
+import { ProductView } from "./ProductView";
+
+const emptyCart: Cart = { items: [], itemCount: 0, subtotalMinor: 0, currency: "NGN", needsReview: false };
+
+const product: StorefrontProduct = {
+  id: "0193a5b0-7c1e-7000-8000-000000000001",
+  slug: "nova-wireless-headphones",
+  name: "Nova Wireless Headphones",
+  description: "Immersive sound.\n\nForty-hour battery.",
+  category: { name: "Headphones", slug: "headphones", parent: { name: "Electronics", slug: "electronics" } },
+  optionName: "Colour",
+  variants: [
+    { id: "0193a5b0-7c1e-7000-8000-00000000000a", sku: "NOVA-RED", optionValue: "Red", priceMinor: 8_000_000, compareAtPriceMinor: null, currency: "NGN", availability: "out_of_stock", maxQuantity: 0 },
+    { id: "0193a5b0-7c1e-7000-8000-00000000000b", sku: "NOVA-BLK", optionValue: "Black", priceMinor: 8_900_000, compareAtPriceMinor: 11_900_000, currency: "NGN", availability: "in_stock", maxQuantity: 10 },
+    { id: "0193a5b0-7c1e-7000-8000-00000000000c", sku: "NOVA-SLV", optionValue: "Silver", priceMinor: 9_500_000, compareAtPriceMinor: null, currency: "NGN", availability: "low_stock", maxQuantity: 3 },
+  ],
+  images: [],
+};
+
+const fetchMock = vi.fn<typeof fetch>();
+
+function renderView(view: StorefrontProduct = product) {
+  return render(
+    <CartProvider initialCart={emptyCart}>
+      <ProductView product={view} />
+    </CartProvider>,
+  );
+}
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("ProductView", () => {
+  it("opens on the first version that can be bought, not simply the first one", () => {
+    renderView();
+
+    expect(screen.getByRole("radio", { name: "Black" })).toBeChecked();
+    expect(screen.getByText("₦89,000.00")).toBeInTheDocument();
+    expect(screen.getByText("In stock")).toBeInTheDocument();
+    expect(screen.getByText("SKU: NOVA-BLK")).toBeInTheDocument();
+  });
+
+  it("updates price, availability and SKU when another version is chosen", async () => {
+    renderView();
+
+    await userEvent.setup().click(screen.getByRole("radio", { name: "Silver" }));
+
+    expect(screen.getByText("₦95,000.00")).toBeInTheDocument();
+    expect(screen.getByText("Low stock")).toBeInTheDocument();
+    expect(screen.getByText("SKU: NOVA-SLV")).toBeInTheDocument();
+    expect(screen.queryByText("₦119,000.00")).not.toBeInTheDocument(); // the sale price belonged to Black
+  });
+
+  it("marks an out-of-stock version in the picker and blocks adding it", async () => {
+    renderView();
+
+    const red = screen.getByRole("radio", { name: /^Red/ });
+    expect(red).toHaveAccessibleName(/out of stock/);
+    await userEvent.setup().click(red);
+
+    expect(screen.getByRole("button", { name: "Out of stock" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Add to cart" })).not.toBeInTheDocument();
+  });
+
+  it("adds the chosen version and names it in the confirmation", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ cart: { ...emptyCart, itemCount: 1 } }), { status: 201, headers: { "content-type": "application/json" } }),
+    );
+    renderView();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("radio", { name: "Silver" }));
+    await user.click(screen.getByRole("button", { name: "Add to cart" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Added 1 × Nova Wireless Headphones, Silver to your cart.");
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toEqual({ variantId: product.variants[2]!.id, quantity: 1 });
+    expect(screen.getByRole("group", { name: "Quantity of Nova Wireless Headphones, Silver" })).toBeInTheDocument();
+  });
+
+  it("resets the quantity when the version changes", async () => {
+    renderView();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: "Increase quantity" }));
+    await user.click(screen.getByRole("button", { name: "Increase quantity" }));
+    expect(screen.getByText("3", { selector: "span" })).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Silver" }));
+
+    expect(screen.getByRole("button", { name: "Decrease quantity" })).toBeDisabled(); // back at 1
+  });
+
+  it("shows no version picker for a product without options and names it plainly", () => {
+    renderView({ ...product, optionName: null, variants: [{ ...product.variants[1]!, optionValue: null }] });
+
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Quantity of Nova Wireless Headphones" })).toBeInTheDocument();
+  });
+
+  it("renders the description as separate paragraphs", () => {
+    renderView();
+
+    expect(screen.getByText("Immersive sound.")).toBeInTheDocument();
+    expect(screen.getByText("Forty-hour battery.")).toBeInTheDocument();
+  });
+});

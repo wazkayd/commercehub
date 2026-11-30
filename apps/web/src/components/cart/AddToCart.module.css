@@ -1,0 +1,24 @@
+.wrap {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.add {
+  flex: 1 1 180px;
+}
+
+.note {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.wrap a {
+  font-weight: 650;
+  text-decoration: underline;
+}

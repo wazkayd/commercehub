@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ApiRequestError, apiRequest } from "@/lib/api-client";
 import { safeRedirectPath } from "@/lib/safe-redirect";
+import { AUTH_CHANGED_EVENT } from "../cart/CartProvider";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { TextField } from "../ui/TextField";
@@ -75,6 +76,8 @@ export function AuthForm({ mode }: AuthFormProps) {
         body: parsed.data,
         schema: authResponseSchema,
       });
+      // The visitor's cart is now their account's cart (with anything they had added merged in).
+      window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
       const fallback = user.role === "ADMIN" ? "/admin" : "/account";
       router.replace(safeRedirectPath(next, fallback));
       router.refresh();

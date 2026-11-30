@@ -1,0 +1,166 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.review {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.lines {
+  margin: 0;
+  padding: 0 var(--space-5);
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.line:last-child {
+  border-bottom: 0;
+}
+
+.line[aria-busy] {
+  opacity: 0.6;
+}
+
+.media {
+  width: 88px;
+  height: 88px;
+  background: #f0f2ed;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.image {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+}
+
+.details {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.name:hover {
+  color: var(--color-brand);
+  text-decoration: underline;
+}
+
+.option,
+.unit {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.notice {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-warning);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.total {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.summary {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.summaryTitle {
+  font-size: var(--text-lg);
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.row dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.row .muted {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.continue {
+  color: var(--color-brand);
+  font-weight: 650;
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .lines {
+    padding: 0 var(--space-4);
+  }
+
+  .line {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .media,
+  .image {
+    width: 64px;
+    height: 64px;
+  }
+
+  .total {
+    grid-column: 2;
+  }
+}

@@ -3,6 +3,7 @@
 import type { Availability, StorefrontProduct } from "@commercehub/contracts";
 import Image from "next/image";
 import { useState } from "react";
+import { AddToCart } from "../cart/AddToCart";
 import { Price } from "./Price";
 import styles from "./ProductView.module.css";
 
@@ -105,6 +106,13 @@ export function ProductView({ product }: { product: StorefrontProduct }) {
             </div>
           </fieldset>
         ) : null}
+
+        {/* Keyed by variant: choosing another version resets the quantity and any message. */}
+        <AddToCart
+          key={variant.id}
+          variant={variant}
+          itemLabel={variant.optionValue ? `${product.name}, ${variant.optionValue}` : product.name}
+        />
 
         {product.description ? (
           <section aria-labelledby="description-title" className={styles.description}>
