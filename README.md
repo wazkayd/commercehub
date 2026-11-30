@@ -3,7 +3,7 @@
 A single-merchant e-commerce platform: a customer storefront, a merchant workspace and a REST API.
 It is a portfolio project. Products are fictional and payments run in provider test mode only.
 
-**Status:** Foundation, identity, catalogue management, the public storefront and the cart are complete. Checkout, payments and orders are not built yet.
+**Status:** Foundation, identity, catalogue management, the storefront, cart, checkout and payments are complete. Order fulfilment, inventory adjustments and merchant insights are not built yet.
 
 ## Stack
 
@@ -118,6 +118,28 @@ Check the API:
 | Isolation | No cart id appears in any URL; a visitor can only reach their own cart's lines. |
 
 Stock is not reserved while an item sits in a cart. It is claimed at checkout.
+
+## Checkout and payments
+
+| Concern | Approach |
+|---|---|
+| What the browser sends | Contact details, address and a delivery choice. Never items, prices or totals: the order is built from the server-side cart and the catalogue. |
+| Stock | Reserved when the order is placed, with one conditional `UPDATE ... WHERE stock_on_hand >= quantity` per line inside a transaction. Two buyers cannot both take the last unit. |
+| Duplicate submits | Each checkout attempt carries an idempotency key. A repeated or simultaneous submit returns the same order. |
+| Proof of payment | Only the provider's server-side verify call or a signed webhook can mark an order paid. The browser returning from the payment page proves nothing. |
+| Webhooks | HMAC-SHA512 signature checked against the raw body in constant time. Each event is recorded once; redeliveries are acknowledged and ignored. |
+| Settlement | One code path, safe to run any number of times and concurrently: it claims the payment row with a conditional update before changing anything. |
+| Unpaid orders | Held for 15 minutes, then cancelled and their stock released. The provider is asked first, so a payment whose webhook was lost is honoured. |
+| Edge cases | A wrong amount, or a payment that arrives after the stock was resold, is flagged `REFUND_DUE` instead of being fulfilled. |
+| Delivery | Flat rates in `packages/contracts/src/checkout.ts`: Standard ₦2,500 (free from ₦100,000), Express ₦5,000. |
+
+### Payment providers
+
+With `PAYSTACK_SECRET_KEY` empty, the API uses a **simulated provider**: checkout leads to a local stand-in payment page where you approve or decline. Nothing leaves your machine.
+
+To use **Paystack test mode**, put a test secret key (`sk_test_...`) in `apps/api/.env` and restart the API. Live keys are refused at startup. For webhooks, point Paystack at `https://<your-public-api>/webhooks/payments/paystack`; locally that needs a tunnel. Without a webhook the order is still confirmed when the customer returns, through the verify call.
+
+The Paystack adapter is covered by tests against recorded response shapes. It has not yet been exercised against Paystack's live test API.
 
 ## Conventions
 

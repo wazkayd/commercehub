@@ -179,6 +179,13 @@ export function CartView() {
             <dd className={styles.muted}>Calculated at checkout</dd>
           </div>
         </dl>
+        {cart.needsReview ? (
+          <p className={styles.blocked}>Update your cart above before checking out.</p>
+        ) : (
+          <Link href="/checkout" className={styles.checkout}>
+            Proceed to checkout
+          </Link>
+        )}
         <Link href="/shop" className={styles.continue}>
           Continue shopping
         </Link>
