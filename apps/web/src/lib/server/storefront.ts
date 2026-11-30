@@ -1,6 +1,7 @@
 import "server-only";
 import {
   productCardListSchema,
+  reviewListSchema,
   storefrontCategoryListSchema,
   storefrontProductResponseSchema,
 } from "@commercehub/contracts";
@@ -37,5 +38,9 @@ export function fetchProducts(params: URLSearchParams) {
 export const fetchProduct = cache((slug: string) =>
   publicApiGet(`/products/${encodeURIComponent(slug)}`, storefrontProductResponseSchema),
 );
+
+export function fetchReviews(slug: string, page: number) {
+  return publicApiGet(`/products/${encodeURIComponent(slug)}/reviews?page=${page}`, reviewListSchema);
+}
 
 export const fetchCategories = cache(() => publicApiGet("/categories", storefrontCategoryListSchema));

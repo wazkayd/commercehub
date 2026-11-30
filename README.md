@@ -3,7 +3,7 @@
 A single-merchant e-commerce platform: a customer storefront, a merchant workspace and a REST API.
 It is a portfolio project. Products are fictional and payments run in provider test mode only.
 
-**Status:** All product capabilities are built: identity, catalogue, storefront, cart, checkout, payments, fulfilment, inventory and merchant insights. Release hardening (end-to-end tests, performance, deployment and demo data) is not done yet.
+**Status:** All product capabilities are built: identity, catalogue, storefront, cart, checkout, payments, fulfilment, inventory, merchant insights, wishlist, reviews and Buy Now. Release hardening (end-to-end tests, performance, deployment and demo data) is not done yet.
 
 ## Stack
 
@@ -163,6 +163,19 @@ The Paystack adapter is covered by tests against recorded response shapes. It ha
 | Days | Cut at midnight in the store's time zone (`STORE_TIME_ZONE`, default `Africa/Lagos`), not UTC. |
 | Checkout completion | Share of started checkouts whose payment completed. Shown instead of a "conversion rate", because the store does not track visits. |
 | Chart | One line of daily revenue with a keyboard-accessible readout and a table view of the same data. Colour validated for chart use. |
+
+## Wishlist, reviews and Buy Now
+
+| Feature | Approach |
+|---|---|
+| Wishlist | Per signed-in customer. Saving and removing are idempotent. A visitor who is not signed in is sent to sign in and returned to the product. |
+| Reviews | Only a customer with a **delivered** order containing the product can review it, checked on the server on every write. One review per customer per product, replaceable and deletable by its author. |
+| Ratings | Products show stars only once a real review exists. The average on cards, the product page and the review list all come from the same rows. |
+| Reviewer privacy | Shown as first name and last initial. Emails and full names never leave the server. |
+| Review text | Stored as written and rendered as text, never as markup. |
+| Buy Now | Adds the chosen version to the cart, with the usual server-side stock and price checks, and goes straight to checkout. Checkout covers the whole cart. |
+
+There is no review moderation screen yet: a merchant cannot hide or remove a review.
 
 ## Conventions
 

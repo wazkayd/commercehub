@@ -6,6 +6,8 @@ import { useState } from "react";
 import { AddToCart } from "../cart/AddToCart";
 import { Price } from "./Price";
 import styles from "./ProductView.module.css";
+import { RatingLine } from "./Stars";
+import { WishlistButton } from "./WishlistButton";
 
 const AVAILABILITY: Record<Availability, { label: string; className: string | undefined }> = {
   in_stock: { label: "In stock", className: styles.inStock },
@@ -67,6 +69,12 @@ export function ProductView({ product }: { product: StorefrontProduct }) {
       <div className={styles.info}>
         <h1 className={styles.name}>{product.name}</h1>
 
+        {product.rating ? (
+          <a href="#reviews" aria-label={`Rated ${product.rating.average.toFixed(1)} out of 5. Jump to reviews`}>
+            <RatingLine rating={product.rating} />
+          </a>
+        ) : null}
+
         {/* Price and availability change with the chosen version; announce the change. */}
         <div aria-live="polite" className={styles.priceBlock}>
           <Price
@@ -113,6 +121,10 @@ export function ProductView({ product }: { product: StorefrontProduct }) {
           variant={variant}
           itemLabel={variant.optionValue ? `${product.name}, ${variant.optionValue}` : product.name}
         />
+
+        <div>
+          <WishlistButton productId={product.id} productName={product.name} returnTo={`/products/${product.slug}`} />
+        </div>
 
         {product.description ? (
           <section aria-labelledby="description-title" className={styles.description}>

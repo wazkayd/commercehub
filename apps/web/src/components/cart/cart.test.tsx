@@ -7,6 +7,9 @@ import { CartLink } from "./CartLink";
 import { CartProvider } from "./CartProvider";
 import { CartView } from "./CartView";
 
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 const VARIANT_ID = "0193a5b0-7c1e-7000-8000-00000000000a";
 const LINE_ID = "0193a5b0-7c1e-7000-8000-00000000000b";
 
@@ -110,6 +113,27 @@ describe("AddToCart", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Added 3 × Nova Wireless Headphones, Black to your cart.");
     expect(lastRequest()).toEqual({ url: "/api/cart/items", method: "POST", body: { variantId: VARIANT_ID, quantity: 3 } });
     expect(screen.getByRole("link", { name: "Cart, 3 items" })).toBeInTheDocument();
+  });
+
+  it("Buy now adds the item and goes straight to checkout", async () => {
+    fetchMock.mockResolvedValue(respondWith({ cart: cart([line({ quantity: 1, lineTotalMinor: 8_900_000 })]) }, 201));
+    renderAdd();
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Buy now" }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/checkout"));
+    expect(lastRequest()).toEqual({ url: "/api/cart/items", method: "POST", body: { variantId: VARIANT_ID, quantity: 1 } });
+  });
+
+  it("Buy now stays on the page and explains when the item cannot be added", async () => {
+    fetchMock.mockResolvedValue(respondWith({ error: { code: "CONFLICT", message: "This item is out of stock" } }, 409));
+    renderAdd();
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Buy now" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("This item is out of stock");
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Buy now" })).toBeEnabled();
   });
 
   it("shows the server's reason when the add is refused", async () => {

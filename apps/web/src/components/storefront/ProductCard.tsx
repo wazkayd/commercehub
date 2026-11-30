@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Price } from "./Price";
 import styles from "./ProductCard.module.css";
+import { RatingLine } from "./Stars";
 
 interface ProductCardProps {
   product: ProductCardData;
@@ -44,6 +45,8 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
             {product.name}
           </Link>
         </h3>
+        {/* Shown only when real customers have reviewed the product. */}
+        {product.rating ? <RatingLine rating={product.rating} size="small" /> : null}
         <Price
           priceMinor={product.priceMinor}
           compareAtPriceMinor={product.compareAtPriceMinor}

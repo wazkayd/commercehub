@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CartProvider } from "../cart/CartProvider";
 import { ProductView } from "./ProductView";
 
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 const emptyCart: Cart = { items: [], itemCount: 0, subtotalMinor: 0, currency: "NGN", needsReview: false };
 
 const product: StorefrontProduct = {
@@ -20,6 +23,7 @@ const product: StorefrontProduct = {
     { id: "0193a5b0-7c1e-7000-8000-00000000000c", sku: "NOVA-SLV", optionValue: "Silver", priceMinor: 9_500_000, compareAtPriceMinor: null, currency: "NGN", availability: "low_stock", maxQuantity: 3 },
   ],
   images: [],
+  rating: null,
 };
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -32,8 +36,17 @@ function renderView(view: StorefrontProduct = product) {
   );
 }
 
+function signedOut(): Response {
+  return new Response(JSON.stringify({ error: { code: "UNAUTHENTICATED", message: "Sign in to continue" } }), {
+    status: 401,
+    headers: { "content-type": "application/json" },
+  });
+}
+
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
+  // The wishlist button asks on mount whether the product is saved; by default nobody is signed in.
+  fetchMock.mockImplementation(async () => signedOut());
 });
 
 afterEach(() => {
@@ -74,8 +87,10 @@ describe("ProductView", () => {
   });
 
   it("adds the chosen version and names it in the confirmation", async () => {
-    fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ cart: { ...emptyCart, itemCount: 1 } }), { status: 201, headers: { "content-type": "application/json" } }),
+    fetchMock.mockImplementation(async (input) =>
+      String(input) === "/api/cart/items"
+        ? new Response(JSON.stringify({ cart: { ...emptyCart, itemCount: 1 } }), { status: 201, headers: { "content-type": "application/json" } })
+        : signedOut(),
     );
     renderView();
     const user = userEvent.setup();
@@ -84,7 +99,8 @@ describe("ProductView", () => {
     await user.click(screen.getByRole("button", { name: "Add to cart" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent("Added 1 × Nova Wireless Headphones, Silver to your cart.");
-    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toEqual({ variantId: product.variants[2]!.id, quantity: 1 });
+    const addCall = fetchMock.mock.calls.find(([url]) => url === "/api/cart/items")!;
+    expect(JSON.parse(String(addCall[1]?.body))).toEqual({ variantId: product.variants[2]!.id, quantity: 1 });
     expect(screen.getByRole("group", { name: "Quantity of Nova Wireless Headphones, Silver" })).toBeInTheDocument();
   });
 

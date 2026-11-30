@@ -2,6 +2,7 @@
 
 import type { StorefrontVariant } from "@commercehub/contracts";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiRequestError } from "@/lib/api-client";
 import { Alert } from "../ui/Alert";
@@ -22,8 +23,10 @@ interface AddToCartProps {
  */
 export function AddToCart({ variant, itemLabel }: AddToCartProps) {
   const { cart, addItem } = useCart();
+  const router = useRouter();
   const [quantity, setQuantity] = useState(1);
-  const [pending, setPending] = useState(false);
+  /** Which button is working: adding to the cart, or adding and heading to checkout. */
+  const [pending, setPending] = useState<"add" | "buy" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<number | null>(null);
 
@@ -34,19 +37,27 @@ export function AddToCart({ variant, itemLabel }: AddToCartProps) {
   const soldOut = variant.availability === "out_of_stock";
   const shownQuantity = Math.min(quantity, Math.max(1, remaining));
 
-  async function handleAdd() {
+  /**
+   * "Buy now" is "add to cart, then go straight to checkout". The item goes through the same
+   * server-side stock and price checks, and checkout covers the whole cart.
+   */
+  async function handleAdd(mode: "add" | "buy") {
     if (pending) return;
-    setPending(true);
+    setPending(mode);
     setError(null);
     setAdded(null);
     try {
       await addItem(variant.id, shownQuantity);
+      if (mode === "buy") {
+        router.push("/checkout");
+        return; // stay busy until the checkout page takes over
+      }
       setAdded(shownQuantity);
       setQuantity(1);
+      setPending(null);
     } catch (caught) {
       setError(caught instanceof ApiRequestError ? caught.message : "Could not add this to your cart. Please try again.");
-    } finally {
-      setPending(false);
+      setPending(null);
     }
   }
 
@@ -62,15 +73,21 @@ export function AddToCart({ variant, itemLabel }: AddToCartProps) {
     <div className={styles.wrap}>
       {remaining === 0 ? (
         <p className={styles.note}>
-          You have the most you can order of this item in your cart. <Link href="/cart">View cart</Link>
+          You have the most you can order of this item in your cart. <Link href="/cart">View cart</Link> or{" "}
+          <Link href="/checkout">go to checkout</Link>.
         </p>
       ) : (
-        <div className={styles.row}>
-          <QuantityStepper value={shownQuantity} max={remaining} onChange={setQuantity} itemLabel={itemLabel} disabled={pending} />
-          <Button onClick={handleAdd} pending={pending} className={styles.add}>
-            Add to cart
+        <>
+          <div className={styles.row}>
+            <QuantityStepper value={shownQuantity} max={remaining} onChange={setQuantity} itemLabel={itemLabel} disabled={pending !== null} />
+            <Button onClick={() => void handleAdd("add")} pending={pending === "add"} disabled={pending !== null} className={styles.add}>
+              Add to cart
+            </Button>
+          </div>
+          <Button variant="secondary" onClick={() => void handleAdd("buy")} pending={pending === "buy"} disabled={pending !== null} fullWidth>
+            Buy now
           </Button>
-        </div>
+        </>
       )}
 
       {error ? <Alert tone="danger">{error}</Alert> : null}

@@ -5,12 +5,14 @@ import { Suspense } from "react";
 import { Breadcrumbs, type Crumb } from "@/components/storefront/Breadcrumbs";
 import { ProductGrid } from "@/components/storefront/ProductCard";
 import { ProductView } from "@/components/storefront/ProductView";
+import { Reviews } from "@/components/storefront/Reviews";
 import { PanelSkeleton, StatePanel } from "@/components/ui/StatePanel";
 import { fetchProduct } from "@/lib/server/storefront";
 import styles from "./page.module.css";
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
@@ -34,16 +36,18 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   };
 }
 
-export default function ProductPage({ params }: ProductPageProps) {
+export default function ProductPage({ params, searchParams }: ProductPageProps) {
   return (
     <Suspense fallback={<PanelSkeleton label="Loading the product" />}>
-      <Product params={params} />
+      <Product params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Product({ params }: ProductPageProps) {
-  const { slug } = await params;
+async function Product({ params, searchParams }: ProductPageProps) {
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const rawReviewPage = Number(Array.isArray(query.reviews) ? query.reviews[0] : query.reviews);
+  const reviewPage = Number.isInteger(rawReviewPage) && rawReviewPage >= 1 && rawReviewPage <= 1000 ? rawReviewPage : 1;
   const result = await fetchProduct(slug);
 
   if (!result.ok) {
@@ -70,6 +74,11 @@ async function Product({ params }: ProductPageProps) {
       <Breadcrumbs items={crumbs} />
       {/* Keyed by product so moving between products never keeps the previous selection. */}
       <ProductView key={product.id} product={product} />
+
+      {/* Reviews load separately, so a slow or failed review request never holds up the product. */}
+      <Suspense fallback={<PanelSkeleton label="Loading reviews" />}>
+        <Reviews slug={product.slug} productName={product.name} page={reviewPage} />
+      </Suspense>
 
       {related.length > 0 ? (
         <section aria-labelledby="related-title" className={styles.related}>

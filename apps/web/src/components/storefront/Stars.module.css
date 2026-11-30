@@ -1,0 +1,59 @@
+.stars {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  white-space: nowrap;
+}
+
+.track,
+.filled {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.track {
+  color: var(--color-border);
+}
+
+.filled {
+  color: #d99a1c;
+}
+
+/* The filled row sits over the empty row and is clipped to the rating's share of the width. */
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+}
+
+.star {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.small .star {
+  width: 14px;
+  height: 14px;
+}
+
+.line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.lineSmall {
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.average {
+  font-weight: 700;
+}
+
+.count {
+  color: var(--color-text-secondary);
+}
