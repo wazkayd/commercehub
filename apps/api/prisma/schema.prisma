@@ -32,6 +32,7 @@ model User {
 
   sessions           Session[]
   inventoryMovements InventoryMovement[]
+  cart               Cart?
 
   @@map("users")
 }
@@ -125,6 +126,7 @@ model ProductVariant {
   updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   movements InventoryMovement[]
+  cartItems CartItem[]
 
   @@index([productId])
   @@map("product_variants")
@@ -166,4 +168,38 @@ model InventoryMovement {
 
   @@index([variantId, createdAt])
   @@map("inventory_movements")
+}
+/// A shopping cart. Belongs either to a signed-in user (`userId`) or to an anonymous
+/// browser, identified by an opaque cookie token of which only the hash is stored.
+/// Prices are never stored as truth here: totals are always computed from current variants.
+model Cart {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String?  @unique @map("user_id") @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String?  @unique @map("token_hash")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  items CartItem[]
+
+  @@index([updatedAt])
+  @@map("carts")
+}
+
+model CartItem {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  cartId         String         @map("cart_id") @db.Uuid
+  cart           Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variantId      String         @map("variant_id") @db.Uuid
+  variant        ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  /// CHECK (quantity > 0) in the migration SQL.
+  quantity       Int
+  /// The unit price the customer last saw. Used only to tell them when a price has changed;
+  /// what they pay is always the variant's current price.
+  seenPriceMinor Int            @map("seen_price_minor")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([cartId, variantId])
+  @@map("cart_items")
 }

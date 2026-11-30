@@ -1,5 +1,5 @@
 import { loginRequestSchema, registerRequestSchema, type AuthResponse } from "@commercehub/contracts";
-import { Router, type RequestHandler } from "express";
+import { Router, type Request, type RequestHandler, type Response } from "express";
 import { parseBody } from "../../http/validate";
 import { getAuth, requireAuth, requireRole } from "./auth.middleware";
 import type { IdentityService } from "./identity.service";
@@ -12,6 +12,8 @@ interface IdentityRouterDeps {
   cookie: SessionCookieConfig;
   /** Throttles credential endpoints against password guessing and bulk sign-ups. */
   credentialLimiter: RequestHandler;
+  /** Runs after a successful register or login, e.g. to adopt the visitor's anonymous cart. */
+  onSignedIn?: (req: Request, res: Response, userId: string) => Promise<void>;
 }
 
 export function createAuthRouter(deps: IdentityRouterDeps): Router {
@@ -23,6 +25,7 @@ export function createAuthRouter(deps: IdentityRouterDeps): Router {
 
     const session = await deps.sessions.create(user.id);
     setSessionCookie(res, deps.cookie, session.token, session.expiresAt);
+    await deps.onSignedIn?.(req, res, user.id);
 
     const body: AuthResponse = { user };
     res.status(201).json(body);
@@ -36,6 +39,7 @@ export function createAuthRouter(deps: IdentityRouterDeps): Router {
     if (req.auth) await deps.sessions.revoke(req.auth.sessionId);
     const session = await deps.sessions.create(user.id);
     setSessionCookie(res, deps.cookie, session.token, session.expiresAt);
+    await deps.onSignedIn?.(req, res, user.id);
 
     const body: AuthResponse = { user };
     res.json(body);

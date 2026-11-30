@@ -36,7 +36,7 @@ export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
 
 export async function resetDatabase(): Promise<void> {
   await db.$executeRawUnsafe(
-    'TRUNCATE TABLE "inventory_movements", "product_images", "product_variants", "products", "categories", "sessions", "users" CASCADE',
+    'TRUNCATE TABLE "cart_items", "carts", "inventory_movements", "product_images", "product_variants", "products", "categories", "sessions", "users" CASCADE',
   );
 }
 

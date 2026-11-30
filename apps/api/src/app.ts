@@ -11,6 +11,8 @@ import { errorHandler, notFoundHandler } from "./http/error-handler";
 import { createCredentialLimiter, type RateLimitOptions } from "./http/rate-limit";
 import type { Logger } from "./lib/logger";
 import type { PrismaClient } from "./lib/prisma";
+import { cartCookieConfig, clearCartCookie, createCartRouter, readGuestCartToken } from "./modules/cart/cart.routes";
+import { createCartService } from "./modules/cart/cart.service";
 import { createCatalogueAdminRouter } from "./modules/catalogue/catalogue.admin.routes";
 import { createCategoryService } from "./modules/catalogue/category.service";
 import { createLocalDiskStorage, type ImageStorage } from "./modules/catalogue/image-storage";
@@ -108,6 +110,9 @@ export function createApp(deps: AppDependencies): Express {
   const sessions = createSessionService(db, { ttlDays: env.SESSION_TTL_DAYS, now: deps.now });
   const identity = createIdentityService(db);
 
+  const cartCookie = cartCookieConfig(env.NODE_ENV);
+  const carts = createCartService(db, { currency: env.STORE_CURRENCY, mediaBaseUrl: env.MEDIA_BASE_URL });
+
   app.use(authenticate(sessions, cookie));
 
   app.use(
@@ -117,6 +122,13 @@ export function createApp(deps: AppDependencies): Express {
       sessions,
       cookie,
       credentialLimiter: createCredentialLimiter(deps.credentialRateLimit ?? DEFAULT_CREDENTIAL_RATE_LIMIT),
+      // Signing in adopts whatever the visitor put in their cart beforehand.
+      onSignedIn: async (req, res, userId) => {
+        const guestToken = readGuestCartToken(req, cartCookie);
+        if (!guestToken) return;
+        await carts.mergeGuestCart(guestToken, userId);
+        clearCartCookie(res, cartCookie);
+      },
     }),
   );
   const storage = deps.imageStorage ?? createLocalDiskStorage(env.MEDIA_STORAGE_DIR);
@@ -130,6 +142,7 @@ export function createApp(deps: AppDependencies): Express {
 
   const storefront = createStorefrontService(db, { currency: env.STORE_CURRENCY, mediaBaseUrl: env.MEDIA_BASE_URL });
   app.use(createStorefrontRouter(storefront));
+  app.use("/cart", createCartRouter(carts, cartCookie));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
