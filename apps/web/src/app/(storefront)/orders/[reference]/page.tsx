@@ -9,6 +9,7 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { DateTime } from "@/components/orders/OrderStatusBadge";
 import { Breadcrumbs } from "@/components/storefront/Breadcrumbs";
 import { Alert } from "@/components/ui/Alert";
 import { PanelSkeleton, StatePanel } from "@/components/ui/StatePanel";
@@ -109,6 +110,28 @@ async function OrderDetails({ params, searchParams }: OrderPageProps) {
       </div>
       <p className={styles.next}>{nextStep(order)}</p>
 
+      {order.timeline.length > 1 ? (
+        <section aria-labelledby="progress-title" className={styles.progress}>
+          <h2 id="progress-title" className="visually-hidden">
+            Order progress
+          </h2>
+          <ol className={styles.timeline}>
+            {order.timeline.map((entry, index) => (
+              <li
+                key={`${entry.status}-${entry.at}`}
+                className={styles.timelineItem}
+                aria-current={index === order.timeline.length - 1 ? "step" : undefined}
+              >
+                <span className={styles.timelineStatus}>{ORDER_STATUS_LABEL[entry.status]}</span>
+                <span className={styles.muted}>
+                  <DateTime value={entry.at} />
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+
       <div className={styles.layout}>
         <section className={styles.card} aria-labelledby="items-title">
           <h2 id="items-title" className={styles.cardTitle}>
@@ -166,6 +189,13 @@ async function OrderDetails({ params, searchParams }: OrderPageProps) {
           <p className={styles.muted}>
             {delivery.label}, {delivery.estimate}
           </p>
+          {order.trackingNumber ? (
+            <p>
+              <span className={styles.muted}>Tracking number</span>
+              <br />
+              <strong>{order.trackingNumber}</strong>
+            </p>
+          ) : null}
           <Link href="/shop" className={styles.link}>
             Continue shopping
           </Link>

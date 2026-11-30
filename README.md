@@ -3,7 +3,7 @@
 A single-merchant e-commerce platform: a customer storefront, a merchant workspace and a REST API.
 It is a portfolio project. Products are fictional and payments run in provider test mode only.
 
-**Status:** Foundation, identity, catalogue management, the storefront, cart, checkout and payments are complete. Order fulfilment, inventory adjustments and merchant insights are not built yet.
+**Status:** Foundation, identity, catalogue management, the storefront, cart, checkout, payments, order fulfilment and inventory are complete. Merchant insights and release hardening are not built yet.
 
 ## Stack
 
@@ -140,6 +140,18 @@ With `PAYSTACK_SECRET_KEY` empty, the API uses a **simulated provider**: checkou
 To use **Paystack test mode**, put a test secret key (`sk_test_...`) in `apps/api/.env` and restart the API. Live keys are refused at startup. For webhooks, point Paystack at `https://<your-public-api>/webhooks/payments/paystack`; locally that needs a tunnel. Without a webhook the order is still confirmed when the customer returns, through the verify call.
 
 The Paystack adapter is covered by tests against recorded response shapes. It has not yet been exercised against Paystack's live test API.
+
+## Fulfilment and inventory
+
+| Concern | Approach |
+|---|---|
+| Status moves | One table of allowed merchant moves (`packages/contracts/src/fulfilment.ts`): Paid → Processing → Shipped → Delivered, with cancellation possible until shipping. Nobody can mark an order paid by hand. |
+| Concurrency | A move is a conditional update on the status the merchant was looking at. Two simultaneous moves on one order cannot both succeed. |
+| Cancelling a paid order | Requires a reason, returns the items to stock with ledger entries, and marks the payment `REFUND_DUE`. Issuing the refund is a manual step at the provider. |
+| History | Every status change records who made it and when. Customers see the timeline without internal notes or staff names. |
+| Stock adjustments | Restock, damage or correction, each with the actor and reason. A removal is a conditional update and cannot take stock below zero, even under simultaneous requests. |
+| Ledger | Append-only. The running balance shown in stock history is computed from the entries with a window function, so it cannot drift from them. |
+| Low stock | Each item has its own threshold; the inventory list can be filtered to items at or below it. |
 
 ## Conventions
 

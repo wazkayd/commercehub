@@ -174,6 +174,8 @@ describe("CheckoutForm", () => {
             deliveryMethod: "EXPRESS",
             shipping: { name: "Ada Obi", phone: "+234 801 234 5678", line1: "12 Marina Road", line2: null, city: "Lagos", state: "Lagos" },
             items: [],
+            trackingNumber: null,
+            timeline: [{ status: "PENDING_PAYMENT", at: "2026-11-30T10:00:00.000Z" }],
             createdAt: "2026-11-30T10:00:00.000Z",
             paidAt: null,
           },
