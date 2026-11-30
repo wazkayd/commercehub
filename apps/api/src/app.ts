@@ -15,6 +15,8 @@ import { createCatalogueAdminRouter } from "./modules/catalogue/catalogue.admin.
 import { createCategoryService } from "./modules/catalogue/category.service";
 import { createLocalDiskStorage, type ImageStorage } from "./modules/catalogue/image-storage";
 import { createProductService } from "./modules/catalogue/product.service";
+import { createStorefrontRouter } from "./modules/catalogue/storefront.routes";
+import { createStorefrontService } from "./modules/catalogue/storefront.service";
 import { createHealthRouter, type DatabasePing } from "./modules/health/health.routes";
 import { authenticate } from "./modules/identity/auth.middleware";
 import { createAdminRouter, createAuthRouter } from "./modules/identity/identity.routes";
@@ -125,6 +127,9 @@ export function createApp(deps: AppDependencies): Express {
     storage,
   });
   app.use("/admin", createAdminRouter([createCatalogueAdminRouter({ categories, products })]));
+
+  const storefront = createStorefrontService(db, { currency: env.STORE_CURRENCY, mediaBaseUrl: env.MEDIA_BASE_URL });
+  app.use(createStorefrontRouter(storefront));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
