@@ -61,7 +61,7 @@ export function createAuthRouter(deps: IdentityRouterDeps): Router {
  * Everything under /admin requires the ADMIN role. The guard is applied once to the router,
  * so a new admin route cannot be added without it.
  */
-export function createAdminRouter(): Router {
+export function createAdminRouter(sections: Router[] = []): Router {
   const router = Router();
   router.use(requireRole("ADMIN"));
 
@@ -70,6 +70,9 @@ export function createAdminRouter(): Router {
     const body: AuthResponse = { user: getAuth(req).user };
     res.json(body);
   });
+
+  // Feature areas (catalogue, orders, …) mount here, after the guard.
+  for (const section of sections) router.use(section);
 
   return router;
 }

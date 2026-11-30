@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import path from "node:path";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type Express } from "express";
@@ -10,6 +11,10 @@ import { errorHandler, notFoundHandler } from "./http/error-handler";
 import { createCredentialLimiter, type RateLimitOptions } from "./http/rate-limit";
 import type { Logger } from "./lib/logger";
 import type { PrismaClient } from "./lib/prisma";
+import { createCatalogueAdminRouter } from "./modules/catalogue/catalogue.admin.routes";
+import { createCategoryService } from "./modules/catalogue/category.service";
+import { createLocalDiskStorage, type ImageStorage } from "./modules/catalogue/image-storage";
+import { createProductService } from "./modules/catalogue/product.service";
 import { createHealthRouter, type DatabasePing } from "./modules/health/health.routes";
 import { authenticate } from "./modules/identity/auth.middleware";
 import { createAdminRouter, createAuthRouter } from "./modules/identity/identity.routes";
@@ -18,9 +23,20 @@ import { sessionCookieConfig } from "./modules/identity/session-cookie";
 import { createSessionService } from "./modules/identity/session.service";
 
 export interface AppDependencies {
-  env: Pick<Env, "CORS_ORIGINS" | "NODE_ENV" | "SESSION_TTL_DAYS" | "TRUST_PROXY">;
+  env: Pick<
+    Env,
+    | "CORS_ORIGINS"
+    | "NODE_ENV"
+    | "SESSION_TTL_DAYS"
+    | "TRUST_PROXY"
+    | "STORE_CURRENCY"
+    | "MEDIA_STORAGE_DIR"
+    | "MEDIA_BASE_URL"
+  >;
   logger: Logger;
   db: PrismaClient;
+  /** Overridable so tests can observe or fail file writes. */
+  imageStorage?: ImageStorage;
   /** Overridable so tests can simulate a database outage. */
   pingDatabase?: DatabasePing;
   /** Overridable so tests can exercise throttling without thousands of requests. */
@@ -68,6 +84,20 @@ export function createApp(deps: AppDependencies): Express {
     });
   app.use("/health", createHealthRouter({ pingDatabase }));
 
+  // Product images. Served from local disk for now; with object storage this route goes away
+  // and MEDIA_BASE_URL points at the bucket or CDN instead.
+  app.use(
+    "/media",
+    express.static(path.resolve(env.MEDIA_STORAGE_DIR), {
+      index: false,
+      dotfiles: "deny",
+      fallthrough: false,
+      // Filenames are random and never reused, so browsers may cache them indefinitely.
+      immutable: true,
+      maxAge: "365d",
+    }),
+  );
+
   app.use(verifyRequestOrigin(env.CORS_ORIGINS));
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
@@ -87,7 +117,14 @@ export function createApp(deps: AppDependencies): Express {
       credentialLimiter: createCredentialLimiter(deps.credentialRateLimit ?? DEFAULT_CREDENTIAL_RATE_LIMIT),
     }),
   );
-  app.use("/admin", createAdminRouter());
+  const storage = deps.imageStorage ?? createLocalDiskStorage(env.MEDIA_STORAGE_DIR);
+  const categories = createCategoryService(db);
+  const products = createProductService(db, {
+    currency: env.STORE_CURRENCY,
+    mediaBaseUrl: env.MEDIA_BASE_URL,
+    storage,
+  });
+  app.use("/admin", createAdminRouter([createCatalogueAdminRouter({ categories, products })]));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

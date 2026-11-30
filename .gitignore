@@ -26,3 +26,6 @@ test-results/
 *.pem
 npm-debug.log*
 .vercel
+
+# uploaded product images (local-disk storage)
+apps/api/storage/

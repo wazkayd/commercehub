@@ -22,6 +22,10 @@ function toHttpError(error: unknown): HttpError | undefined {
       error.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message })),
     );
   }
+  if (typeof error === "object" && error !== null && (error as { status?: unknown }).status === 404) {
+    // e.g. a missing file under /media, reported by the static file handler
+    return HttpError.notFound();
+  }
   if (isClientHttpError(error)) {
     // Malformed JSON, payload too large, and similar: report as a validation failure
     // without echoing parser internals.

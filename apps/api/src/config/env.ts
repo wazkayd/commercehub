@@ -22,6 +22,13 @@ const envSchema = z.object({
     .string()
     .regex(/^[A-Z]{3}$/, "STORE_CURRENCY must be a 3-letter ISO 4217 code")
     .default("NGN"),
+  /** Directory where uploaded product images are written (local-disk storage). */
+  MEDIA_STORAGE_DIR: z.string().min(1).default("./storage/media"),
+  /** Prefix that turns a stored image key into a browser URL. A path on the web origin, or a CDN URL. */
+  MEDIA_BASE_URL: z
+    .string()
+    .regex(/^(\/|https:\/\/)\S*[^/]$/, "MEDIA_BASE_URL must start with / or https:// and not end with /")
+    .default("/api/media"),
   /** How long a session lasts without activity. Active sessions are renewed. */
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
   /**

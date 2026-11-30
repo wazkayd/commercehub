@@ -1,4 +1,7 @@
+import os from "node:os";
+import path from "node:path";
 import { pino } from "pino";
+import request from "supertest";
 import { createApp, type AppDependencies } from "../src/app";
 import { createPrismaClient } from "../src/lib/prisma";
 import { hashPassword } from "../src/modules/identity/password";
@@ -9,9 +12,20 @@ export const SESSION_COOKIE = "ch_session";
 
 export const db = createPrismaClient(testDatabaseUrl());
 
+/** Uploaded test images go to a throwaway directory, never the development media folder. */
+export const TEST_MEDIA_DIR = path.join(os.tmpdir(), "commercehub-test-media");
+
 export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
   return createApp({
-    env: { CORS_ORIGINS: [ALLOWED_ORIGIN], NODE_ENV: "test", SESSION_TTL_DAYS: 7, TRUST_PROXY: 0 },
+    env: {
+      CORS_ORIGINS: [ALLOWED_ORIGIN],
+      NODE_ENV: "test",
+      SESSION_TTL_DAYS: 7,
+      TRUST_PROXY: 0,
+      STORE_CURRENCY: "NGN",
+      MEDIA_STORAGE_DIR: TEST_MEDIA_DIR,
+      MEDIA_BASE_URL: "/api/media",
+    },
     logger: pino({ level: "silent" }),
     db,
     // Generous by default so unrelated tests are never throttled.
@@ -21,7 +35,17 @@ export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
 }
 
 export async function resetDatabase(): Promise<void> {
-  await db.$executeRawUnsafe('TRUNCATE TABLE "sessions", "users" CASCADE');
+  await db.$executeRawUnsafe(
+    'TRUNCATE TABLE "inventory_movements", "product_images", "product_variants", "products", "categories", "sessions", "users" CASCADE',
+  );
+}
+
+/** A supertest agent already signed in as a fresh administrator. */
+export async function signedInAdmin(app = buildTestApp()) {
+  const admin = await createUser({ email: "merchant@example.com", password: "merchant-password-1", role: "ADMIN" });
+  const agent = request.agent(app);
+  await agent.post("/auth/login").send({ email: admin.email, password: "merchant-password-1" }).expect(200);
+  return { agent, admin, app };
 }
 
 export async function createUser(input: {
