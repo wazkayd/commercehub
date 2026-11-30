@@ -1,0 +1,61 @@
+.sidebar {
+  background: var(--color-brand-ink);
+  color: var(--color-text-on-brand);
+  padding: var(--space-5) var(--space-3);
+}
+
+.brand {
+  padding: 0 var(--space-2) var(--space-5);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: #d6e4dd;
+  white-space: nowrap;
+}
+
+.link:hover {
+  background: rgb(255 255 255 / 8%);
+  color: var(--color-text-on-brand);
+}
+
+.link:focus-visible {
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 55%);
+}
+
+.active,
+.active:hover {
+  background: var(--color-brand);
+  color: var(--color-text-on-brand);
+}
+
+/* Below desktop the sidebar becomes a horizontally scrollable top bar. */
+@media (max-width: 900px) {
+  .sidebar {
+    padding: var(--space-3);
+  }
+
+  .brand {
+    padding-bottom: var(--space-3);
+  }
+
+  .list {
+    display: flex;
+    overflow-x: auto;
+  }
+}

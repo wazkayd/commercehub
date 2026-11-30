@@ -1,0 +1,30 @@
+{
+  "name": "commercehub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Single-merchant e-commerce platform: customer storefront, merchant workspace and REST API.",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently --names api,web --prefix-colors green,cyan --kill-others-on-fail npm:dev:api npm:dev:web",
+    "dev:api": "npm run dev --workspace @commercehub/api",
+    "dev:web": "npm run dev --workspace @commercehub/web",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate --workspace @commercehub/api",
+    "db:deploy": "npm run db:deploy --workspace @commercehub/api",
+    "db:generate": "npm run db:generate --workspace @commercehub/api"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}

@@ -1,0 +1,22 @@
+# Local development services. Credentials here are for local use only.
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: commercehub-postgres
+    environment:
+      POSTGRES_USER: commercehub
+      POSTGRES_PASSWORD: commercehub
+      POSTGRES_DB: commercehub
+    ports:
+      # Host port 5433 avoids clashing with a PostgreSQL already installed on 5432.
+      - "5433:5432"
+    volumes:
+      - commercehub-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U commercehub -d commercehub"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  commercehub-pgdata:

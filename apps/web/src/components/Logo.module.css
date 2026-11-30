@@ -1,0 +1,33 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-brand);
+  white-space: nowrap;
+}
+
+.inverse {
+  color: var(--color-text-on-brand);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.wordmark {
+  font-size: var(--text-lg);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+.inverse .wordmark {
+  color: var(--color-text-on-brand);
+}
+
+.caption {
+  font-size: var(--text-xs);
+  opacity: 0.75;
+}
