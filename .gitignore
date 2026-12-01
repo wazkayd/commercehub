@@ -29,3 +29,8 @@ npm-debug.log*
 
 # uploaded product images (local-disk storage)
 apps/api/storage/
+
+# end-to-end test build and artefacts
+.next-e2e/
+e2e/test-results/
+e2e/playwright-report/

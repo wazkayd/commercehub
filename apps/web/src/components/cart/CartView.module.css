@@ -80,7 +80,7 @@
 .notice {
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-warning);
+  color: var(--color-warning-text);
 }
 
 .controls {

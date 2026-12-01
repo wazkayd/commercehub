@@ -3,7 +3,7 @@
 A single-merchant e-commerce platform: a customer storefront, a merchant workspace and a REST API.
 It is a portfolio project. Products are fictional and payments run in provider test mode only.
 
-**Status:** All product capabilities are built: identity, catalogue, storefront, cart, checkout, payments, fulfilment, inventory, merchant insights, wishlist, reviews and Buy Now. Release hardening (end-to-end tests, performance, deployment and demo data) is not done yet.
+**Status:** All product capabilities are built and covered by unit, integration and end-to-end tests, with demo data and a reset. Not done yet: deployment, page caching and image resizing, which depend on the hosting choice.
 
 ## Stack
 
@@ -39,6 +39,8 @@ npm run db:seed      # create the merchant administrator from SEED_ADMIN_* in ap
 npm run dev          # API on :4000, web on :3000
 ```
 
+To fill the store with demo products, customers, a month of orders and reviews, run `npm run demo:seed` on an empty store instead of `db:seed`. `npm run demo:reset -- --confirm-wipe` deletes **everything** and seeds again; it refuses to run in production unless `ALLOW_DEMO_RESET=true`. Demo customers (for example `ada@commercehub.test`) share the `DEMO_CUSTOMER_PASSWORD` from `apps/api/.env`.
+
 The storefront is at `http://localhost:3000` and the merchant workspace at `/admin`.
 Sign in to the workspace with the `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` values from `apps/api/.env`.
 
@@ -60,6 +62,20 @@ Check the API:
 | `npm run build` | Production builds |
 | `npm run db:migrate` | Create and apply a migration during development |
 | `npm run db:down` | Stop the local database |
+
+## Testing
+
+| Layer | What it covers | Run it |
+|---|---|---|
+| Unit and component | Money and slug helpers, URL state, forms, the cart, the chart, each admin screen's logic | `npm run test` |
+| API integration | Every endpoint against a real PostgreSQL test database: validation, authorization, stock and payment integrity, concurrency | `npm run test` |
+| End to end | The real web app and API in a browser: browsing, guest purchase, declined payment, accounts, wishlist, reviews, fulfilment, inventory, product creation | `npm run e2e` |
+| Accessibility | Automated WCAG 2.1 A and AA scan of 20 screens, plus a keyboard-only journey | part of `npm run e2e` |
+| Mobile | No horizontal scrolling, working filters and a full purchase at phone size | part of `npm run e2e` |
+
+End-to-end tests start their own API (port 4100) and a production build of the web app (port 3200) against a separate `commercehub_e2e` database that is wiped and reseeded on every run, so they never touch development data and can run while `npm run dev` is up. To drive a browser you already have instead of downloading one, set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`. Otherwise run `npx playwright install chromium` once.
+
+Automated accessibility checks find only some problems. They do not replace testing with a keyboard and a screen reader.
 
 ## Decisions
 

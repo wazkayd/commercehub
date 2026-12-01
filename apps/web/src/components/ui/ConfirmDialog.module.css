@@ -23,7 +23,7 @@
 
 .error {
   margin-top: var(--space-3);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   font-size: var(--text-sm);
 }
 

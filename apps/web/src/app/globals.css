@@ -11,7 +11,8 @@
 
   /* Text */
   --color-text: #17211d;
-  --color-text-secondary: #68736d;
+  /* One step darker than the design spec's #68736d, which fell just short of 4.5:1 on tinted surfaces. */
+  --color-text-secondary: #5c665f;
   --color-text-on-brand: #ffffff;
 
   /* Surfaces */
@@ -19,13 +20,21 @@
   --color-page: #f6f7f4;
   --color-border: #e4e9e5;
 
-  /* Semantic status. Always paired with a text label, never colour alone. */
+  /*
+   * Semantic status. Always paired with a text label, never colour alone.
+   * The base colours are the design spec's and are used for fills, borders and icons.
+   * The "-text" shades are for words: they keep at least 4.5:1 contrast on white and on
+   * their own soft tint, which the base colours do not.
+   */
   --color-success: #218653;
   --color-success-soft: #e4f3ea;
+  --color-success-text: #1a6e44;
   --color-warning: #b7791f;
   --color-warning-soft: #fbf1dd;
+  --color-warning-text: #855510;
   --color-danger: #c2413a;
   --color-danger-soft: #fae9e7;
+  --color-danger-text: #a8322c;
 
   /* 4px spacing scale */
   --space-1: 4px;

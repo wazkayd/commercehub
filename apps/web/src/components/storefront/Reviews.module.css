@@ -68,7 +68,7 @@
 .barFill {
   display: block;
   height: 100%;
-  background: #d99a1c;
+  background: #b7791f;
   border-radius: var(--radius-pill);
 }
 
@@ -209,7 +209,7 @@
 .error {
   margin-top: var(--space-1);
   font-size: var(--text-sm);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 .formActions {

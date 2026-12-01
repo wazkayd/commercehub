@@ -72,12 +72,12 @@
 
 /* Direction is stated by the sign and arrow as well as the colour. */
 .up {
-  color: var(--color-success);
+  color: var(--color-success-text);
   font-weight: 700;
 }
 
 .down {
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   font-weight: 700;
 }
 
@@ -173,7 +173,7 @@
 }
 
 .low {
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   font-weight: 700;
 }
 

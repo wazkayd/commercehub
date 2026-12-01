@@ -8,7 +8,8 @@
   },
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "e2e"
   ],
   "scripts": {
     "dev": "concurrently --names api,web --prefix-colors green,cyan --kill-others-on-fail npm:dev:api npm:dev:web",
@@ -25,7 +26,8 @@
     "db:generate": "npm run db:generate --workspace @commercehub/api",
     "db:seed": "npm run db:seed --workspace @commercehub/api",
     "demo:seed": "npm run demo:seed --workspace @commercehub/api",
-    "demo:reset": "npm run demo:reset --workspace @commercehub/api --"
+    "demo:reset": "npm run demo:reset --workspace @commercehub/api --",
+    "e2e": "npm run e2e --workspace @commercehub/e2e --"
   },
   "devDependencies": {
     "concurrently": "^10.0.7"
