@@ -42,7 +42,7 @@ describe("AdminSidebar", () => {
     usePathname.mockReturnValue("/admin");
     render(<AdminSidebar ordersWaiting={4} />);
 
-    expect(screen.getByRole("link", { name: /^Orderss*4 waiting$/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Orders 4 waiting" })).toBeInTheDocument();
   });
 
   it("shows no count when nothing is waiting", () => {

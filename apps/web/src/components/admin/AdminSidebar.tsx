@@ -61,10 +61,13 @@ export function AdminSidebar({ ordersWaiting = 0 }: AdminSidebarProps) {
           <ItemIcon />
           <span>{label}</span>
           {badge !== null ? (
-            <span className={styles.badge}>
-              {badge > 99 ? "99+" : badge}
-              <span className="visually-hidden"> waiting</span>
-            </span>
+            <>
+              {/* Explicit spaces, so the link is read as "Orders 4 waiting" and not run together. */}{" "}
+              <span className={styles.badge}>
+                {badge > 99 ? "99+" : badge}{" "}
+                <span className="visually-hidden">waiting</span>
+              </span>
+            </>
           ) : null}
         </Link>
       </li>
