@@ -53,6 +53,13 @@ const requiredText = (label: string, max: number) =>
 export const checkoutRequestSchema = z.object({
   /** Generated once per checkout attempt, so a repeated or double submit yields one order. */
   idempotencyKey: z.uuid(),
+  /** A discount code, if the customer entered one. The server decides whether and how much it takes off. */
+  discountCode: z
+    .string()
+    .trim()
+    .max(32, "That code is not valid")
+    .nullish()
+    .transform((value) => (value ? value.toUpperCase() : null)),
   email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address").max(254)),
   fullName: requiredText("your full name", 80),
   phone: z
@@ -107,7 +114,11 @@ export const orderSchema = z.object({
   email: z.string(),
   currency: z.string(),
   subtotalMinor: z.number().int(),
+  /** Taken off by a discount code; 0 when none was used. */
+  discountMinor: z.number().int(),
+  discountCode: z.string().nullable(),
   deliveryMinor: z.number().int(),
+  /** subtotal - discount + delivery. */
   totalMinor: z.number().int(),
   deliveryMethod: deliveryMethodSchema,
   shipping: z.object({

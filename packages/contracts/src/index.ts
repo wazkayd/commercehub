@@ -8,6 +8,7 @@ export * from "./engagement";
 export * from "./errors";
 export * from "./fulfilment";
 export * from "./health";
+export * from "./merchant";
 export * from "./money";
 export * from "./pagination";
 export * from "./slug";

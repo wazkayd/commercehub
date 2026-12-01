@@ -8,7 +8,7 @@ import type { PrismaClient } from "../lib/prisma";
 import type { CartOwner } from "../modules/cart/cart.service";
 import { hashPassword } from "../modules/identity/password";
 import { createSimulatedProvider } from "../modules/payments/simulated.provider";
-import { DEMO_CATEGORIES, DEMO_CUSTOMERS, DEMO_ORDERS, DEMO_PRODUCTS, DEMO_REVIEWS, type DemoOrder } from "./demo-data";
+import { DEMO_CATEGORIES, DEMO_CUSTOMERS, DEMO_DISCOUNTS, DEMO_ORDERS, DEMO_PRODUCTS, DEMO_REVIEWS, type DemoOrder } from "./demo-data";
 
 export interface DemoSeedOptions {
   db: PrismaClient;
@@ -183,6 +183,26 @@ export async function seedDemo(options: DemoSeedOptions): Promise<DemoSeedResult
   const variants = await db.productVariant.findMany({ select: { id: true, sku: true } });
   const variantBySku = new Map(variants.map((variant) => [variant.sku, variant.id]));
 
+  // ---- Discount codes -------------------------------------------------------
+
+  for (const discount of DEMO_DISCOUNTS) {
+    await db.discountCode.create({
+      data: {
+        code: discount.code,
+        description: discount.description,
+        type: discount.type,
+        value: discount.type === "FIXED" ? discount.value * 100 : discount.value,
+        minSubtotalMinor: (discount.minSubtotal ?? 0) * 100,
+        usageLimit: discount.usageLimit ?? null,
+        // Codes that start in the past are dated from before the oldest demo order.
+        startsAt: discount.startsInDays === undefined ? null : new Date(realNow.getTime() + discount.startsInDays * DAY),
+        endsAt: discount.endsInDays === undefined ? null : new Date(realNow.getTime() + discount.endsInDays * DAY),
+        isActive: !discount.paused,
+        createdAt: new Date(realNow.getTime() - 60 * DAY),
+      },
+    });
+  }
+
   // ---- Orders ---------------------------------------------------------------
 
   async function placeDemoOrder(plan: DemoOrder): Promise<void> {
@@ -217,6 +237,7 @@ export async function seedDemo(options: DemoSeedOptions): Promise<DemoSeedResult
       city: contact.city,
       state: contact.state,
       deliveryMethod: plan.delivery ?? "STANDARD",
+      discountCode: plan.discount ?? null,
     });
     tick(); // placed
     const paymentReference = new URL(paymentUrl).searchParams.get("reference")!;

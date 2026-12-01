@@ -317,7 +317,33 @@ export interface DemoOrder {
   items: Array<{ sku: string; quantity: number }>;
   outcome: DemoOutcome;
   delivery?: DeliveryMethod;
+  /** A code from DEMO_DISCOUNTS entered at checkout. */
+  discount?: string;
 }
+
+export interface DemoDiscount {
+  code: string;
+  description: string;
+  type: "PERCENT" | "FIXED";
+  /** A whole percentage, or an amount in naira. */
+  value: number;
+  /** In naira. */
+  minSubtotal?: number;
+  usageLimit?: number;
+  /** Relative to the day the demo is seeded; negative is in the past. */
+  startsInDays?: number;
+  endsInDays?: number;
+  paused?: boolean;
+}
+
+/** One code in each state the Marketing page can show. */
+export const DEMO_DISCOUNTS: DemoDiscount[] = [
+  { code: "WELCOME10", description: "10% off for new customers", type: "PERCENT", value: 10 },
+  { code: "SAVE2000", description: "₦2,000 off orders over ₦20,000", type: "FIXED", value: 2_000, minSubtotal: 20_000, usageLimit: 100 },
+  { code: "FESTIVE15", description: "Festive season offer", type: "PERCENT", value: 15, startsInDays: 14, endsInDays: 45 },
+  { code: "HARMATTAN", description: "Last season's sale", type: "PERCENT", value: 20, startsInDays: -90, endsInDays: -30 },
+  { code: "STAFF25", description: "Staff discount, switched off for now", type: "PERCENT", value: 25, paused: true },
+];
 
 /**
  * Spread over the last eight weeks: the most recent four fill the dashboard, and the four
@@ -334,7 +360,7 @@ export const DEMO_ORDERS: DemoOrder[] = [
   { customer: 2, daysAgo: 12, hour: 8, items: [{ sku: "MUG-MOSS", quantity: 3 }], outcome: "delivered" },
   { customer: null, daysAgo: 11, hour: 21, items: [{ sku: "HALO-01", quantity: 1 }], outcome: "abandoned" },
   { customer: 3, daysAgo: 9, hour: 12, items: [{ sku: "LUMA-01", quantity: 2 }], outcome: "delivered" },
-  { customer: 0, daysAgo: 7, hour: 15, items: [{ sku: "VOY-01", quantity: 1 }, { sku: "PULSE-01", quantity: 1 }], outcome: "delivered", delivery: "EXPRESS" },
+  { customer: 0, daysAgo: 7, hour: 15, items: [{ sku: "VOY-01", quantity: 1 }, { sku: "PULSE-01", quantity: 1 }], outcome: "delivered", delivery: "EXPRESS", discount: "WELCOME10" },
   { customer: 1, daysAgo: 6, hour: 10, items: [{ sku: "BREW-01", quantity: 1 }], outcome: "cancelled" },
   { customer: 2, daysAgo: 5, hour: 17, items: [{ sku: "NOVA-WHT", quantity: 1 }], outcome: "shipped" },
   { customer: null, daysAgo: 4, hour: 9, items: [{ sku: "MUG-OAT", quantity: 1 }, { sku: "ATLAS-01", quantity: 1 }], outcome: "shipped" },
@@ -347,7 +373,7 @@ export const DEMO_ORDERS: DemoOrder[] = [
   { customer: 2, daysAgo: 19, hour: 12, items: [{ sku: "SOLIS-01", quantity: 1 }, { sku: "FLOW-01", quantity: 2 }], outcome: "delivered" },
   { customer: 1, daysAgo: 17, hour: 9, items: [{ sku: "STRIDE-42", quantity: 1 }], outcome: "delivered" },
   { customer: null, daysAgo: 15, hour: 20, items: [{ sku: "TEMPO-01", quantity: 1 }], outcome: "delivered" },
-  { customer: 3, daysAgo: 13, hour: 15, items: [{ sku: "CUSH-01", quantity: 2 }, { sku: "DOME-01", quantity: 1 }], outcome: "delivered" },
+  { customer: 3, daysAgo: 13, hour: 15, items: [{ sku: "CUSH-01", quantity: 2 }, { sku: "DOME-01", quantity: 1 }], outcome: "delivered", discount: "SAVE2000" },
   { customer: 0, daysAgo: 10, hour: 10, items: [{ sku: "MERID-01", quantity: 1 }], outcome: "delivered", delivery: "EXPRESS" },
   { customer: 2, daysAgo: 8, hour: 14, items: [{ sku: "EVERY-01", quantity: 2 }, { sku: "KEY-CRM", quantity: 1 }], outcome: "delivered" },
   // The month before.
