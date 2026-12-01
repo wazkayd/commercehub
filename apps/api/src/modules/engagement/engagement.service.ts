@@ -42,6 +42,15 @@ export function createEngagementService(db: PrismaClient, storefront: Storefront
       return storefront.cardsByIds(items.map((item) => item.productId));
     },
 
+    /** Ids of saved products still on sale, without loading the cards. */
+    async savedIds(userId: string): Promise<string[]> {
+      const items = await db.wishlistItem.findMany({
+        where: { userId, product: { status: "ACTIVE" } },
+        select: { productId: true },
+      });
+      return items.map((item) => item.productId);
+    },
+
     async isSaved(userId: string, productId: string): Promise<boolean> {
       const item = await db.wishlistItem.findUnique({ where: { userId_productId: { userId, productId } }, select: { userId: true } });
       return item !== null;

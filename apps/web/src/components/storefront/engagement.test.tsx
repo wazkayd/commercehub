@@ -1,16 +1,19 @@
-import type { ProductCard as ProductCardData } from "@commercehub/contracts";
+import type { Cart, ProductCard as ProductCardData } from "@commercehub/contracts";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CartProvider } from "../cart/CartProvider";
 import { ProductCard } from "./ProductCard";
 import { ReviewForm } from "./ReviewForm";
 import { RatingLine } from "./Stars";
 import { WishlistButton } from "./WishlistButton";
+import { WishlistProvider } from "./WishlistProvider";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const PRODUCT_ID = "0193a5b0-7c1e-7000-8000-000000000001";
+const VARIANT_ID = "0193a5b0-7c1e-7000-8000-00000000000a";
 const fetchMock = vi.fn<typeof fetch>();
 
 function json(status: number, body: unknown): Response {
@@ -47,12 +50,13 @@ describe("RatingLine", () => {
   });
 });
 
-describe("ProductCard rating", () => {
+describe("ProductCard", () => {
   const card: ProductCardData = {
     id: PRODUCT_ID,
     slug: "luma-desk-lamp",
     name: "Luma Desk Lamp",
     categoryName: "Home",
+    summary: "An adjustable desk lamp.",
     image: null,
     priceMinor: 5_900_000,
     compareAtPriceMinor: null,
@@ -60,52 +64,116 @@ describe("ProductCard rating", () => {
     currency: "NGN",
     inStock: true,
     rating: null,
+    isNew: false,
+    isBestseller: false,
+    quickAddVariantId: VARIANT_ID,
   };
+  const emptyCart: Cart = { items: [], itemCount: 0, subtotalMinor: 0, currency: "NGN", needsReview: false };
+  const renderCard = (product: ProductCardData, saved: string[] | "signed-out" = "signed-out") =>
+    render(
+      <CartProvider initialCart={emptyCart}>
+        <WishlistProvider initialIds={saved}>
+          <ProductCard product={product} />
+        </WishlistProvider>
+      </CartProvider>,
+    );
 
   it("shows no stars at all for a product nobody has reviewed", () => {
-    render(<ProductCard product={card} />);
+    renderCard(card);
 
     expect(screen.queryByText(/out of 5/)).not.toBeInTheDocument();
+    expect(screen.getByText("No reviews yet")).toBeInTheDocument();
   });
 
   it("shows the real average once there are reviews", () => {
-    render(<ProductCard product={{ ...card, rating: { average: 4.5, count: 2 } }} />);
+    renderCard({ ...card, rating: { average: 4.5, count: 2 } });
 
     expect(screen.getByText("Rated 4.5 out of 5 from 2 reviews")).toBeInTheDocument();
+  });
+it("shows one badge, putting stock before bestseller, new and sale", () => {
+    const { unmount } = renderCard({ ...card, isBestseller: true, isNew: true, compareAtPriceMinor: 7_900_000 });
+    expect(screen.getByText("Bestseller")).toBeInTheDocument();
+    expect(screen.queryByText("New")).not.toBeInTheDocument();
+    expect(screen.queryByText("Sale")).not.toBeInTheDocument();
+    unmount();
+
+    renderCard({ ...card, isBestseller: true, inStock: false, quickAddVariantId: null });
+    expect(screen.getByText("Out of stock")).toBeInTheDocument();
+    expect(screen.queryByText("Bestseller")).not.toBeInTheDocument();
+  });
+
+  it("adds a single-version product to the cart from the card and confirms it", async () => {
+    fetchMock.mockResolvedValue(json(201, { cart: { ...emptyCart, itemCount: 1 } }));
+    renderCard(card);
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Add Luma Desk Lamp to cart" }));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Added Luma Desk Lamp to your cart"));
+    expect(JSON.parse(String(calls("POST")[0]![1]?.body))).toEqual({ variantId: VARIANT_ID, quantity: 1 });
+  });
+
+  it("sends the customer to choose a version when there is more than one", () => {
+    renderCard({ ...card, quickAddVariantId: null });
+
+    expect(screen.getByRole("link", { name: "Choose options for Luma Desk Lamp" })).toHaveAttribute("href", "/products/luma-desk-lamp");
+    expect(screen.queryByRole("button", { name: /to cart/ })).not.toBeInTheDocument();
+  });
+
+  it("offers no cart button for a product that is out of stock", () => {
+    renderCard({ ...card, inStock: false, quickAddVariantId: null });
+
+    expect(screen.queryByRole("button", { name: /to cart/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Choose options/ })).not.toBeInTheDocument();
+  });
+
+  it("fills the heart for a product already on the wishlist", () => {
+    renderCard(card, [PRODUCT_ID]);
+
+    expect(screen.getByRole("button", { name: "Save Luma Desk Lamp to your wishlist" })).toHaveAttribute("aria-pressed", "true");
   });
 });
 
 describe("WishlistButton", () => {
-  const renderButton = () => render(<WishlistButton productId={PRODUCT_ID} productName="Luma Desk Lamp" returnTo="/products/luma-desk-lamp" />);
+  const renderButton = (initialIds?: string[] | "signed-out") =>
+    render(
+      <WishlistProvider initialIds={initialIds}>
+        <WishlistButton productId={PRODUCT_ID} productName="Luma Desk Lamp" returnTo="/products/luma-desk-lamp" />
+      </WishlistProvider>,
+    );
   const button = () => screen.getByRole("button", { name: "Save Luma Desk Lamp to your wishlist" });
+  const ids = (signedIn: boolean, productIds: string[] = []) => json(200, { signedIn, productIds });
+
+  it("asks once which products are saved, for every heart on the page", async () => {
+    fetchMock.mockResolvedValue(ids(true, [PRODUCT_ID]));
+    render(
+      <WishlistProvider>
+        <WishlistButton productId={PRODUCT_ID} productName="Luma Desk Lamp" returnTo="/a" />
+        <WishlistButton productId={VARIANT_ID} productName="Another Lamp" returnTo="/b" />
+      </WishlistProvider>,
+    );
+
+    await waitFor(() => expect(button()).toHaveAttribute("aria-pressed", "true"));
+    expect(screen.getByRole("button", { name: "Save Another Lamp to your wishlist" })).toHaveAttribute("aria-pressed", "false");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]![0]).toBe("/api/wishlist/ids");
+  });
 
   it("sends a visitor who is not signed in to sign in, and back to the product afterwards", async () => {
-    fetchMock.mockResolvedValue(unauthenticated());
+    fetchMock.mockResolvedValue(ids(false));
     renderButton();
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
 
     await userEvent.setup().click(button());
 
-    expect(router.push).toHaveBeenCalledWith("/sign-in?next=%2Fproducts%2Fluma-desk-lamp");
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/sign-in?next=%2Fproducts%2Fluma-desk-lamp"));
     expect(calls("PUT")).toHaveLength(0);
   });
 
-  it("shows whether the product is already saved", async () => {
-    fetchMock.mockResolvedValue(json(200, { saved: true }));
-    renderButton();
-
-    await waitFor(() => expect(button()).toHaveAttribute("aria-pressed", "true"));
-    expect(button()).toHaveTextContent("Saved");
-  });
-
   it("saves and then removes, changing state only after the server confirms", async () => {
-    fetchMock
-      .mockResolvedValueOnce(json(200, { saved: false }))
-      .mockResolvedValueOnce(json(200, { saved: true }))
-      .mockResolvedValueOnce(json(200, { saved: false }));
-    renderButton();
+    fetchMock.mockResolvedValueOnce(json(200, { saved: true })).mockResolvedValueOnce(json(200, { saved: false }));
+    renderButton([]);
     const user = userEvent.setup();
-    await waitFor(() => expect(button()).toHaveAttribute("aria-pressed", "false"));
+    expect(button()).toHaveAttribute("aria-pressed", "false");
 
     await user.click(button());
     await waitFor(() => expect(button()).toHaveAttribute("aria-pressed", "true"));
@@ -117,14 +185,22 @@ describe("WishlistButton", () => {
   });
 
   it("keeps its state and says so when saving fails", async () => {
-    fetchMock.mockResolvedValueOnce(json(200, { saved: false })).mockResolvedValueOnce(json(500, { error: { code: "INTERNAL_ERROR", message: "x" } }));
-    renderButton();
-    await waitFor(() => expect(button()).toHaveAttribute("aria-pressed", "false"));
+    fetchMock.mockResolvedValueOnce(json(500, { error: { code: "INTERNAL_ERROR", message: "x" } }));
+    renderButton([]);
 
     await userEvent.setup().click(button());
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not update your wishlist");
     expect(button()).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("goes to sign in if the session ended since the page loaded", async () => {
+    fetchMock.mockResolvedValueOnce(unauthenticated());
+    renderButton([]);
+
+    await userEvent.setup().click(button());
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/sign-in?next=%2Fproducts%2Fluma-desk-lamp"));
   });
 });
 

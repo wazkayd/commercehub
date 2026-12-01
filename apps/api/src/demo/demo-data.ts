@@ -29,6 +29,8 @@ export interface DemoProduct {
    * matching photograph for the chosen colour.
    */
   images: Array<{ file: string; alt: string }>;
+  /** Recently added products carry a "New" badge. Must be before the product's first demo order. */
+  addedDaysAgo?: number;
 }
 
 export const DEMO_CATEGORIES: DemoCategory[] = [
@@ -95,6 +97,7 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     description:
       "A palm-sized speaker with surprisingly full sound and simple buttons you can find without looking.\n\n- 12 hours of playtime\n- Water resistant for kitchens and balconies\n- Pairs two speakers for stereo",
     variants: [{ sku: "TEMPO-01", price: 32_000, compareAt: 40_000, stock: 28 }],
+    addedDaysAgo: 16,
     images: [{ file: "speaker-black.jpg", alt: "Small black portable speaker with raised control buttons" }],
   },
   {
@@ -149,6 +152,7 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     description:
       "A rechargeable table lamp with a soft dome shade, for desks, shelves and bedside tables.\n\n- Rechargeable, up to 10 hours\n- Three brightness levels\n- Cordless once charged",
     variants: [{ sku: "DOME-01", price: 42_000, stock: 17 }],
+    addedDaysAgo: 14,
     images: [{ file: "table-lamp-yellow.jpg", alt: "Yellow dome table lamp glowing on a desk" }],
   },
   {
@@ -169,6 +173,7 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     description:
       "Two plain white ceramic mugs for the first coffee of the day and every cup after it.\n\n- Set of two\n- Dishwasher and microwave safe\n- 350 ml each",
     variants: [{ sku: "EVERY-01", price: 9_500, stock: 80 }],
+    addedDaysAgo: 9,
     images: [{ file: "mugs-white.jpg", alt: "Two plain white ceramic mugs side by side" }],
   },
   {
@@ -223,6 +228,7 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     description:
       "A roomy heavyweight canvas tote for the market, the office and the weekend.\n\n- Heavyweight cotton canvas\n- Inner pocket for keys and phone\n- Long handles for shoulder carry",
     variants: [{ sku: "TRANSIT-01", price: 18_000, stock: 0 }],
+    addedDaysAgo: 5,
     images: [
       { file: "tote-black.jpg", alt: "Black canvas tote bag hanging from a wooden coat stand" },
       { file: "tote-natural.jpg", alt: "Natural canvas tote bag on a table against a yellow wall" },
@@ -271,6 +277,7 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
       { sku: "STRIDE-42", optionValue: "EU 42", price: 38_000, stock: 9 },
       { sku: "STRIDE-44", optionValue: "EU 44", price: 38_000, stock: 6 },
     ],
+    addedDaysAgo: 18,
     images: [{ file: "sneakers-white.jpg", alt: "White sneaker seen from the side" }],
   },
   {

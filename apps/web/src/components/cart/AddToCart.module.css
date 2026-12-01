@@ -5,12 +5,29 @@
 
 .row {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-3);
 }
 
+.quantity {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+/* Shown as "Add To Cart"; the accessible name keeps its sentence case. */
+.title {
+  min-height: 48px;
+  text-transform: capitalize;
+}
+
 .add {
-  flex: 1 1 180px;
+  flex: 1;
+  gap: var(--space-2);
 }
 
 .note {

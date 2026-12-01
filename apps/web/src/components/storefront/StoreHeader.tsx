@@ -1,22 +1,21 @@
+import type { StorefrontCategory } from "@commercehub/contracts";
 import Link from "next/link";
+import { Suspense } from "react";
 import { CartLink } from "../cart/CartLink";
 import { HeartIcon, SearchIcon, UserIcon } from "../icons";
 import { Logo } from "../Logo";
+import { AnnouncementBar } from "./AnnouncementBar";
 import styles from "./StoreHeader.module.css";
+import { StoreNav, StoreNavForCurrentPage } from "./StoreNav";
 
-const NAV_LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/shop", label: "Shop" },
-  { href: "/shop?sort=newest", label: "New Arrivals" },
-  { href: "/shop?sale=true", label: "Sale" },
-] as const;
-
-export function StoreHeader() {
+/** `categories` fill the Categories menu; without them that menu is simply left out. */
+export function StoreHeader({ categories = [] }: { categories?: StorefrontCategory[] }) {
   return (
     <header className={styles.header}>
       <a href="#main" className={styles.skipLink}>
         Skip to main content
       </a>
+      <AnnouncementBar />
       <div className={styles.inner}>
         <div className={styles.bar}>
           <Logo href="/" />
@@ -29,7 +28,7 @@ export function StoreHeader() {
               id="store-search"
               name="q"
               type="search"
-              placeholder="Search for products or categories…"
+              placeholder="Search for products or categories..."
               autoComplete="off"
               className={styles.searchInput}
             />
@@ -49,13 +48,9 @@ export function StoreHeader() {
           </div>
         </div>
 
-        <nav aria-label="Main" className={styles.nav}>
-          {NAV_LINKS.map((link) => (
-            <Link key={link.label} href={link.href} className={styles.navLink}>
-              {link.label}
-            </Link>
-          ))}
-        </nav>
+        <Suspense fallback={<StoreNav categories={categories} />}>
+          <StoreNavForCurrentPage categories={categories} />
+        </Suspense>
       </div>
     </header>
   );

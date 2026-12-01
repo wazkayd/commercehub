@@ -1,36 +1,62 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { DELIVERY_OPTIONS, formatMoney } from "@commercehub/contracts";
+import { ArrowRightIcon, HeadsetIcon, ReturnIcon, ShieldCheckIcon, TruckIcon } from "@/components/icons";
+import { Hero } from "@/components/storefront/Hero";
 import { ProductGrid, ProductGridSkeleton } from "@/components/storefront/ProductCard";
 import { fetchCategories, fetchProducts } from "@/lib/server/storefront";
 import styles from "./page.module.css";
 
+const freeFrom = DELIVERY_OPTIONS.STANDARD.freeFromMinor;
+
+const TRUST = [
+  {
+    Icon: TruckIcon,
+    title: "Free Delivery",
+    detail: freeFrom ? `On orders over ${formatMoney(freeFrom, "NGN").replace(/.00$/, "")}` : "On selected orders",
+  },
+  { Icon: ShieldCheckIcon, title: "Secure Checkout", detail: "Your data is protected" },
+  { Icon: ReturnIcon, title: "Easy Returns", detail: "Within 30 days" },
+  { Icon: HeadsetIcon, title: "Customer Support", detail: "Mon to Fri, 9am to 6pm" },
+];
+
 export default function HomePage() {
   return (
     <>
-      <section className={styles.hero} aria-labelledby="hero-title">
-        <p className={styles.eyebrow}>New season collection</p>
-        <h1 id="hero-title" className={styles.title}>
-          Everyday essentials, elevated
-        </h1>
-        <p className={styles.lede}>Modern, high-quality products for your home, work and lifestyle.</p>
-        <div className={styles.actions}>
-          <Link href="/shop" className={styles.primary}>
-            Shop collection
-          </Link>
-        </div>
-      </section>
+      <Hero />
+
+      <ul className={styles.trust} aria-label="Why shop with us">
+        {TRUST.map(({ Icon, title, detail }) => (
+          <li key={title} className={styles.trustItem}>
+            <Icon width={26} height={26} className={styles.trustIcon} />
+            <span>
+              <span className={styles.trustTitle}>{title}</span>
+              <span className={styles.trustDetail}>{detail}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
 
       {/* The hero is static and appears instantly; catalogue sections stream in below it. */}
+      <Suspense fallback={<SectionSkeleton title="Featured Products" />}>
+        <ProductSection
+          title="Featured Products"
+          query={{ sort: "bestselling", pageSize: "4" }}
+          viewAllHref="/shop?sort=bestselling"
+          priority
+        />
+      </Suspense>
+
       <Suspense fallback={null}>
         <CategoryShortcuts />
       </Suspense>
 
-      <Suspense fallback={<SectionSkeleton title="New arrivals" />}>
-        <ProductSection title="New arrivals" query={{ sort: "newest", pageSize: "8" }} viewAllHref="/shop" priority />
+      <Suspense fallback={<SectionSkeleton title="New Arrivals" />}>
+        <ProductSection title="New Arrivals" query={{ sort: "newest", pageSize: "4" }} viewAllHref="/shop?sort=newest" />
       </Suspense>
 
       <Suspense fallback={null}>
-        <ProductSection title="On sale" query={{ sale: "true", pageSize: "4" }} viewAllHref="/shop?sale=true" hideWhenEmpty />
+        <ProductSection title="On Sale" query={{ sale: "true", pageSize: "4" }} viewAllHref="/shop?sale=true" hideWhenEmpty />
       </Suspense>
     </>
   );
@@ -53,9 +79,9 @@ async function CategoryShortcuts() {
   if (categories.length === 0) return null;
 
   return (
-    <nav aria-label="Shop by category" className={styles.section}>
+    <nav aria-label="Shop by category" className={styles.section} id="categories">
       <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>Shop by category</h2>
+        <h2 className={styles.sectionTitle}>Shop by Category</h2>
       </div>
       <ul className={styles.categories}>
         {categories.map((category) => (
@@ -104,7 +130,7 @@ async function ProductSection({ title, query, viewAllHref, priority = false, hid
         <h2 className={styles.sectionTitle}>{title}</h2>
         {products.length > 0 ? (
           <Link href={viewAllHref} className={styles.viewAll}>
-            View all<span className="visually-hidden"> {title.toLowerCase()}</span> →
+            View All<span className="visually-hidden"> {title.toLowerCase()}</span> <ArrowRightIcon width={16} height={16} />
           </Link>
         ) : null}
       </div>

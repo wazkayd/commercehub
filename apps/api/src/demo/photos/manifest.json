@@ -9,7 +9,7 @@
       "photographer": "Caleb Oquendo",
       "sourceUrl": "https://www.pexels.com/photo/black-headphones-on-white-surface-7772548/",
       "licence": "Pexels License",
-      "modifications": "Resized to 1200 px wide"
+      "modifications": "Resized, then cropped to a square around the product"
     },
     {
       "file": "apps/api/src/demo/photos/headphones-white.jpg",
@@ -90,7 +90,7 @@
       "photographer": "AEN Studio",
       "sourceUrl": "https://www.pexels.com/photo/modern-yellow-desk-lamp-in-minimalist-workspace-28461166/",
       "licence": "Pexels License",
-      "modifications": "Resized to 1200 px wide"
+      "modifications": "Resized, then cropped to a square around the product"
     },
     {
       "file": "apps/api/src/demo/photos/floor-lamp-column.jpg",
@@ -99,7 +99,7 @@
       "photographer": "Max Vakhtbovych",
       "sourceUrl": "https://www.pexels.com/photo/comfortable-armchair-and-lamp-near-white-wall-6078545/",
       "licence": "Pexels License",
-      "modifications": "Resized to 1200 px wide"
+      "modifications": "Resized, then cropped to a square around the product"
     },
     {
       "file": "apps/api/src/demo/photos/floor-lamp-brass.jpg",
@@ -144,7 +144,7 @@
       "photographer": "Sena Aykut",
       "sourceUrl": "https://www.pexels.com/photo/still-life-photo-with-vases-12859529/",
       "licence": "Pexels License",
-      "modifications": "Resized to 1200 px wide"
+      "modifications": "Resized, then cropped to a square around the product"
     },
     {
       "file": "apps/api/src/demo/photos/vases-pastel.jpg",
@@ -189,7 +189,7 @@
       "photographer": "Erik Mclean",
       "sourceUrl": "https://www.pexels.com/photo/a-backpack-beside-tree-logs-8266907/",
       "licence": "Pexels License",
-      "modifications": "Resized to 1200 px wide"
+      "modifications": "Resized, then cropped to a square around the product"
     },
     {
       "file": "apps/api/src/demo/photos/wallet.jpg",
@@ -225,7 +225,7 @@
       "photographer": "Stephanie Ho",
       "sourceUrl": "https://www.pexels.com/photo/black-tote-bag-1214212/",
       "licence": "Pexels License",
-      "modifications": "Resized to 1200 px wide"
+      "modifications": "Resized, then cropped to a square around the product"
     },
     {
       "file": "apps/api/src/demo/photos/tote-natural.jpg",
@@ -234,7 +234,7 @@
       "photographer": "bach hanzo",
       "sourceUrl": "https://www.pexels.com/photo/two-white-ceramic-mugs-and-a-white-bag-on-wooden-table-3551355/",
       "licence": "Pexels License",
-      "modifications": "Resized to 1200 px wide"
+      "modifications": "Resized, then cropped to a square around the product"
     },
     {
       "file": "apps/api/src/demo/photos/bottle-steel.jpg",
@@ -262,6 +262,33 @@
       "sourceUrl": "https://www.pexels.com/photo/white-and-brown-sofa-chair-near-white-window-curtain-6480707/",
       "licence": "Pexels License",
       "modifications": "Resized to 1920 px wide"
+    },
+    {
+      "file": "apps/web/public/images/hero-cushion.jpg",
+      "source": "Pexels",
+      "photoId": 6312042,
+      "photographer": "KATRIN BOLOVTSOVA",
+      "sourceUrl": "https://www.pexels.com/photo/throw-pillow-on-a-brown-leather-chair-6312042/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/web/public/images/hero-vases.jpg",
+      "source": "Pexels",
+      "photoId": 27180805,
+      "photographer": "Ionela Mat",
+      "sourceUrl": "https://www.pexels.com/photo/ceramics-home-decor-27180805/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/web/public/images/hero-tote.jpg",
+      "source": "Pexels",
+      "photoId": 3551355,
+      "photographer": "bach hanzo",
+      "sourceUrl": "https://www.pexels.com/photo/two-white-ceramic-mugs-and-a-white-bag-on-wooden-table-3551355/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
     }
   ]
 }

@@ -145,7 +145,7 @@ export async function seedDemo(options: DemoSeedOptions): Promise<DemoSeedResult
   }
 
   // Products are created a little apart in time so "newest first" has a stable, sensible order.
-  const catalogueStart = realNow.getTime() - 35 * DAY;
+  const catalogueStart = realNow.getTime() - 60 * DAY;
   for (const [index, product] of DEMO_PRODUCTS.entries()) {
     const categoryId = categoryIds.get(product.category);
     if (!categoryId) throw new Error(`Demo product "${product.name}" names an unknown category "${product.category}"`);
@@ -171,7 +171,9 @@ export async function seedDemo(options: DemoSeedOptions): Promise<DemoSeedResult
       await services.products.addImage(created.id, { bytes: await readFile(path.join(PHOTOS_DIR, image.file)) }, image.alt);
     }
 
-    const createdAt = new Date(catalogueStart + index * HOUR);
+    const createdAt = product.addedDaysAgo
+      ? new Date(realNow.getTime() - product.addedDaysAgo * DAY - 12 * HOUR)
+      : new Date(catalogueStart + index * HOUR);
     await db.product.update({ where: { id: created.id }, data: { createdAt } });
     await db.inventoryMovement.updateMany({ where: { variant: { productId: created.id } }, data: { createdAt } });
   }

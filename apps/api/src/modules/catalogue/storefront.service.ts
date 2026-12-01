@@ -1,6 +1,9 @@
 import {
+  BESTSELLER_BADGE_COUNT,
   LOW_STOCK_THRESHOLD,
   MAX_QUANTITY_PER_ITEM,
+  NEW_PRODUCT_DAYS,
+  shortSummary,
   type Availability,
   type ProductCard,
   type ProductCardList,
@@ -16,6 +19,7 @@ import type { PrismaClient } from "../../lib/prisma";
 interface StorefrontOptions {
   currency: string;
   mediaBaseUrl: string;
+  now?: () => Date;
 }
 
 const RELATED_LIMIT = 4;
@@ -25,11 +29,13 @@ const cardSelect = {
   id: true,
   slug: true,
   name: true,
+  description: true,
+  createdAt: true,
   category: { select: { name: true } },
   images: { orderBy: { position: "asc" }, take: 1, select: { storageKey: true, altText: true } },
   variants: {
     where: { isActive: true },
-    select: { priceMinor: true, compareAtPriceMinor: true, stockOnHand: true },
+    select: { id: true, priceMinor: true, compareAtPriceMinor: true, stockOnHand: true },
   },
 } satisfies Prisma.ProductSelect;
 
@@ -47,12 +53,14 @@ function likePattern(term: string): string {
 
 const ORDER_BY: Record<StorefrontProductQuery["sort"], Prisma.Sql> = {
   newest: Prisma.sql`p.created_at DESC, p.id DESC`,
+  bestselling: Prisma.sql`COALESCE(s.sold, 0) DESC, p.created_at DESC, p.id DESC`,
   price_asc: Prisma.sql`v.min_price ASC, p.id ASC`,
   price_desc: Prisma.sql`v.min_price DESC, p.id DESC`,
   name: Prisma.sql`LOWER(p.name) ASC, p.id ASC`,
 };
 
 export function createStorefrontService(db: PrismaClient, options: StorefrontOptions) {
+  const now = options.now ?? (() => new Date());
   const imageUrl = (storageKey: string) => `${options.mediaBaseUrl}/${storageKey}`;
 
   /** Review averages for the given products. Products without reviews are simply absent. */
@@ -72,7 +80,27 @@ export function createStorefrontService(db: PrismaClient, options: StorefrontOpt
     );
   }
 
-  function toCard(row: CardRow, ratings: Map<string, RatingSummary>): ProductCard | null {
+  /** Units of each product in orders that were paid for. Unpaid and cancelled orders do not count. */
+  const SOLD_UNITS = Prisma.sql`
+    SELECT pv.product_id, SUM(oi.quantity) AS sold
+    FROM order_items oi
+    JOIN orders o ON o.id = oi.order_id
+    JOIN product_variants pv ON pv.id = oi.variant_id
+    WHERE o.status IN ('PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED')
+    GROUP BY pv.product_id
+  `;
+
+  async function bestsellerIds(): Promise<Set<string>> {
+    const rows = await db.$queryRaw<Array<{ product_id: string }>>`
+      SELECT s.product_id FROM (${SOLD_UNITS}) s
+      JOIN products p ON p.id = s.product_id AND p.status = 'ACTIVE'
+      ORDER BY s.sold DESC, s.product_id ASC
+      LIMIT ${BESTSELLER_BADGE_COUNT}
+    `;
+    return new Set(rows.map((row) => row.product_id));
+  }
+
+  function toCard(row: CardRow, ratings: Map<string, RatingSummary>, bestsellers: Set<string>): ProductCard | null {
     // The cheapest version sets the headline price; ties go to the one that is discounted.
     const cheapest = [...row.variants].sort(
       (a, b) => a.priceMinor - b.priceMinor || (b.compareAtPriceMinor ?? 0) - (a.compareAtPriceMinor ?? 0),
@@ -85,6 +113,7 @@ export function createStorefrontService(db: PrismaClient, options: StorefrontOpt
       slug: row.slug,
       name: row.name,
       categoryName: row.category.name,
+      summary: shortSummary(row.description),
       image: image ? { url: imageUrl(image.storageKey), altText: image.altText } : null,
       priceMinor: cheapest.priceMinor,
       compareAtPriceMinor: cheapest.compareAtPriceMinor,
@@ -92,20 +121,24 @@ export function createStorefrontService(db: PrismaClient, options: StorefrontOpt
       currency: options.currency,
       inStock: row.variants.some((variant) => variant.stockOnHand > 0),
       rating: ratings.get(row.id) ?? null,
+      isNew: now().getTime() - row.createdAt.getTime() < NEW_PRODUCT_DAYS * 24 * 60 * 60 * 1000,
+      isBestseller: bestsellers.has(row.id),
+      quickAddVariantId: row.variants.length === 1 && row.variants[0]!.stockOnHand > 0 ? row.variants[0]!.id : null,
     };
   }
 
   /** Loads cards for the given ids, preserving the order of `ids`. */
   async function cardsFor(ids: string[]): Promise<ProductCard[]> {
     if (ids.length === 0) return [];
-    const [rows, ratings] = await Promise.all([
+    const [rows, ratings, bestsellers] = await Promise.all([
       db.product.findMany({ where: { id: { in: ids }, status: "ACTIVE" }, select: cardSelect }),
       ratingsFor(ids),
+      bestsellerIds(),
     ]);
     const byId = new Map(rows.map((row) => [row.id, row]));
     return ids.flatMap((id) => {
       const row = byId.get(id);
-      const card = row ? toCard(row, ratings) : null;
+      const card = row ? toCard(row, ratings, bestsellers) : null;
       return card ? [card] : [];
     });
   }
@@ -183,6 +216,7 @@ export function createStorefrontService(db: PrismaClient, options: StorefrontOpt
         ) v ON v.product_id = p.id
         JOIN categories c ON c.id = p.category_id
         LEFT JOIN categories parent ON parent.id = c.parent_id
+        LEFT JOIN (${SOLD_UNITS}) s ON s.product_id = p.id
         WHERE ${Prisma.join(conditions, " AND ")}
       `;
 
@@ -226,7 +260,10 @@ export function createStorefrontService(db: PrismaClient, options: StorefrontOpt
         take: RELATED_LIMIT,
         select: cardSelect,
       });
-      const ratings = await ratingsFor([row.id, ...relatedRows.map((related) => related.id)]);
+      const [ratings, bestsellers] = await Promise.all([
+        ratingsFor([row.id, ...relatedRows.map((related) => related.id)]),
+        bestsellerIds(),
+      ]);
 
       return {
         product: {
@@ -254,7 +291,7 @@ export function createStorefrontService(db: PrismaClient, options: StorefrontOpt
           rating: ratings.get(row.id) ?? null,
         },
         related: relatedRows.flatMap((related) => {
-          const card = toCard(related, ratings);
+          const card = toCard(related, ratings, bestsellers);
           return card ? [card] : [];
         }),
       };

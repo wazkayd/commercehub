@@ -1,0 +1,132 @@
+.nav {
+  position: relative;
+}
+
+.list {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  list-style: none;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.link:hover,
+.link[aria-expanded="true"] {
+  color: var(--color-brand);
+}
+
+.link[aria-current="page"] {
+  border-bottom-color: var(--color-brand);
+}
+
+.sale {
+  color: var(--color-danger-text);
+}
+
+.sale:hover {
+  color: var(--color-danger);
+}
+
+.chevron {
+  transition: transform 0.15s;
+}
+
+.link[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+
+.panel {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  z-index: 15;
+  min-width: 220px;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  transform: translateX(-50%);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.wide {
+  width: min(680px, calc(100vw - 2 * var(--gutter)));
+  padding: var(--space-5);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-5);
+}
+
+.columnTitle {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.columnTitle:hover {
+  color: var(--color-brand);
+}
+
+.menu {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menuLink {
+  display: block;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.menuLink:hover {
+  background: var(--color-brand-soft);
+  color: var(--color-brand);
+}
+
+@media (max-width: 800px) {
+  .list {
+    justify-content: flex-start;
+    gap: var(--space-5);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .panel,
+  .wide {
+    left: 0;
+    right: 0;
+    width: auto;
+    transform: none;
+  }
+}

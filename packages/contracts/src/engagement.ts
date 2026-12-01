@@ -9,6 +9,14 @@ import { productCardSchema, ratingSummarySchema } from "./storefront";
 export const wishlistSchema = z.object({ items: z.array(productCardSchema) });
 export type Wishlist = z.infer<typeof wishlistSchema>;
 
+/**
+ * The ids on the visitor's wishlist, for marking saved products across a page. Unlike the
+ * other wishlist endpoints it answers visitors who are not signed in (with an empty list),
+ * so every page can ask without producing an error.
+ */
+export const wishlistIdsSchema = z.object({ signedIn: z.boolean(), productIds: z.array(z.uuid()) });
+export type WishlistIds = z.infer<typeof wishlistIdsSchema>;
+
 /** Whether one product is on the signed-in customer's wishlist. */
 export const wishlistStatusSchema = z.object({ saved: z.boolean() });
 

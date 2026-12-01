@@ -93,6 +93,17 @@ describe("wishlist", () => {
     expect(await db.wishlistItem.count()).toBe(0);
   });
 
+  it("lists saved product ids, and answers a visitor who is not signed in with an empty list", async () => {
+    const anonymous = await request(app).get("/wishlist/ids");
+    expect(anonymous.status).toBe(200);
+    expect(anonymous.body).toEqual({ signedIn: false, productIds: [] });
+
+    const { agent } = await signIn("ada@example.com");
+    await agent.put(`/wishlist/${lamp.id}`).expect(200);
+
+    expect((await agent.get("/wishlist/ids")).body).toEqual({ signedIn: true, productIds: [lamp.id] });
+  });
+
   it("saves and removes products, newest first, as product cards", async () => {
     const { agent } = await signIn("ada@example.com");
 

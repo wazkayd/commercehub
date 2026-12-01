@@ -1,19 +1,32 @@
+import { Suspense } from "react";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { StoreFooter } from "@/components/storefront/StoreFooter";
 import { StoreHeader } from "@/components/storefront/StoreHeader";
+import { WishlistProvider } from "@/components/storefront/WishlistProvider";
+import { fetchCategories } from "@/lib/server/storefront";
 import styles from "./layout.module.css";
 
 export default function StorefrontLayout({ children }: { children: React.ReactNode }) {
   return (
-    // One cart for the whole storefront: the header badge, product pages and cart page share it.
+    // One cart and one wishlist for the whole storefront: the header, cards and pages share them.
     <CartProvider>
-      <div className={styles.page}>
-        <StoreHeader />
-        <main id="main" className={styles.main}>
-          {children}
-        </main>
-        <StoreFooter />
-      </div>
+      <WishlistProvider>
+        <div className={styles.page}>
+          {/* The header shows at once; its Categories menu fills in when the catalogue answers. */}
+          <Suspense fallback={<StoreHeader />}>
+            <HeaderWithCategories />
+          </Suspense>
+          <main id="main" className={styles.main}>
+            {children}
+          </main>
+          <StoreFooter />
+        </div>
+      </WishlistProvider>
     </CartProvider>
   );
+}
+
+async function HeaderWithCategories() {
+  const result = await fetchCategories();
+  return <StoreHeader categories={result.ok ? result.data.items : []} />;
 }
