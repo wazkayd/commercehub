@@ -26,6 +26,8 @@ const adminOrder = (status: string) => ({
     email: "ada@example.com",
     currency: "NGN",
     subtotalMinor: 5_900_000,
+    discountMinor: 0,
+    discountCode: null,
     deliveryMinor: 250_000,
     totalMinor: 6_150_000,
     deliveryMethod: "STANDARD",

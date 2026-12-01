@@ -32,9 +32,15 @@ export default function ProductsPage({ searchParams }: { searchParams: SearchPar
       <PageHeader
         title="Products"
         actions={
-          <Link href="/admin/products/new" className={styles.buttonLink}>
-            Add product
-          </Link>
+          <>
+            {/* Categories are part of the catalogue, so they are reached from here. */}
+            <Link href="/admin/categories" className={styles.secondaryLink}>
+              Manage categories
+            </Link>
+            <Link href="/admin/products/new" className={styles.buttonLink}>
+              Add product
+            </Link>
+          </>
         }
       />
       <Suspense fallback={<PanelSkeleton label="Loading products" />}>

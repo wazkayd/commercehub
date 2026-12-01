@@ -118,7 +118,9 @@ export async function seedDemo(options: DemoSeedOptions): Promise<DemoSeedResult
   const customerHash = await hashPassword(options.customerPassword);
   const customers: Array<{ id: string }> = [];
   for (const customer of DEMO_CUSTOMERS) {
-    customers.push(await db.user.create({ data: { email: customer.email, name: customer.name, passwordHash: customerHash } }));
+    // Accounts are older than the oldest demo order, as a real customer history would be.
+    const createdAt = new Date(realNow.getTime() - (70 + customers.length * 3) * DAY);
+    customers.push(await db.user.create({ data: { email: customer.email, name: customer.name, passwordHash: customerHash, createdAt } }));
   }
 
   // ---- Catalogue ------------------------------------------------------------

@@ -12,7 +12,7 @@ export const instant = false;
 export default function CategoriesPage() {
   return (
     <>
-      <PageHeader title="Categories" />
+      <PageHeader title="Categories" back={{ href: "/admin/products", label: "Products" }} />
       <Suspense fallback={<PanelSkeleton label="Loading categories" />}>
         <Categories />
       </Suspense>

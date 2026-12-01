@@ -6,7 +6,9 @@ import {
   authResponseSchema,
   checkoutRequestSchema,
   checkoutResponseSchema,
+  computeDiscountMinor,
   deliveryFeeMinor,
+  type AppliedDiscount,
   deliveryMethodSchema,
   formatMoney,
   type DeliveryMethod,
@@ -14,6 +16,7 @@ import {
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiRequestError, apiRequest } from "@/lib/api-client";
+import { DiscountField } from "./DiscountField";
 import { useCart } from "../cart/CartProvider";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
@@ -28,6 +31,7 @@ export function CheckoutForm() {
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [discount, setDiscount] = useState<AppliedDiscount | null>(null);
   const [prefill, setPrefill] = useState<{ email: string; name: string } | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
 
@@ -75,8 +79,10 @@ export function CheckoutForm() {
 
   const { currency, subtotalMinor } = cart;
   const deliveryMinor = deliveryFeeMinor(deliveryMethod, subtotalMinor);
-  // Shown for the customer's benefit. The amount actually charged is computed again by the server.
-  const totalMinor = subtotalMinor + deliveryMinor;
+  // The cart may have changed since the code was checked, so the amount is worked out again here
+  // with the same rule the server uses. What is actually charged is computed again by the server.
+  const discountMinor = discount ? computeDiscountMinor(discount.type, discount.value, subtotalMinor) : 0;
+  const totalMinor = subtotalMinor - discountMinor + deliveryMinor;
 
   function showErrors(errors: Record<string, string>, message: string | null) {
     setFieldErrors(errors);
@@ -90,7 +96,12 @@ export function CheckoutForm() {
 
     const values = Object.fromEntries(new FormData(event.currentTarget));
     idempotencyKeyRef.current ??= crypto.randomUUID();
-    const parsed = checkoutRequestSchema.safeParse({ ...values, idempotencyKey: idempotencyKeyRef.current, deliveryMethod });
+    const parsed = checkoutRequestSchema.safeParse({
+      ...values,
+      idempotencyKey: idempotencyKeyRef.current,
+      deliveryMethod,
+      discountCode: discount?.code ?? null,
+    });
     if (!parsed.success) {
       const errors: Record<string, string> = {};
       for (const issue of parsed.error.issues) errors[issue.path.join(".")] ??= issue.message;
@@ -109,6 +120,8 @@ export function CheckoutForm() {
       setPending(false);
       if (error instanceof ApiRequestError) {
         showErrors(error.fieldErrors(), error.issues.length > 0 ? null : error.message);
+        // The code stopped being usable between checking it and paying: take it off the total.
+        if (error.fieldErrors().discountCode) setDiscount(null);
         // A conflict means the cart no longer matches the catalogue; show its real state.
         if (error.code === "CONFLICT") void reload();
       } else {
@@ -232,11 +245,18 @@ export function CheckoutForm() {
             </li>
           ))}
         </ul>
+        <DiscountField currency={currency} applied={discount} onChange={setDiscount} error={fieldErrors.discountCode} />
         <dl className={styles.totals}>
           <div className={styles.row}>
             <dt>Subtotal</dt>
             <dd>{formatMoney(subtotalMinor, currency)}</dd>
           </div>
+          {discount && discountMinor > 0 ? (
+            <div className={styles.row}>
+              <dt>Discount ({discount.code})</dt>
+              <dd>−{formatMoney(discountMinor, currency)}</dd>
+            </div>
+          ) : null}
           <div className={styles.row}>
             <dt>Delivery</dt>
             <dd>{deliveryMinor === 0 ? "Free" : formatMoney(deliveryMinor, currency)}</dd>
