@@ -12,15 +12,15 @@ import { createCredentialLimiter, type RateLimitOptions } from "./http/rate-limi
 import type { Logger } from "./lib/logger";
 import type { PrismaClient } from "./lib/prisma";
 import { cartCookieConfig, cartOwner, clearCartCookie, createCartRouter, readGuestCartToken } from "./modules/cart/cart.routes";
-import { createCartService } from "./modules/cart/cart.service";
+import { createCartService, type CartService } from "./modules/cart/cart.service";
 import { createCatalogueAdminRouter } from "./modules/catalogue/catalogue.admin.routes";
-import { createCategoryService } from "./modules/catalogue/category.service";
+import { createCategoryService, type CategoryService } from "./modules/catalogue/category.service";
 import { createLocalDiskStorage, type ImageStorage } from "./modules/catalogue/image-storage";
-import { createProductService } from "./modules/catalogue/product.service";
+import { createProductService, type ProductService } from "./modules/catalogue/product.service";
 import { createStorefrontRouter } from "./modules/catalogue/storefront.routes";
 import { createStorefrontService } from "./modules/catalogue/storefront.service";
 import { createEngagementRouter } from "./modules/engagement/engagement.routes";
-import { createEngagementService } from "./modules/engagement/engagement.service";
+import { createEngagementService, type EngagementService } from "./modules/engagement/engagement.service";
 import { createHealthRouter, type DatabasePing } from "./modules/health/health.routes";
 import { authenticate } from "./modules/identity/auth.middleware";
 import { createAdminRouter, createAuthRouter } from "./modules/identity/identity.routes";
@@ -28,9 +28,9 @@ import { createIdentityService } from "./modules/identity/identity.service";
 import { sessionCookieConfig } from "./modules/identity/session-cookie";
 import { createSessionService } from "./modules/identity/session.service";
 import { createAnalyticsService } from "./modules/analytics/analytics.service";
-import { createInventoryService } from "./modules/inventory/inventory.service";
+import { createInventoryService, type InventoryService } from "./modules/inventory/inventory.service";
 import { createFulfilmentAdminRouter, createOrderHistoryRouter } from "./modules/orders/fulfilment.routes";
-import { createFulfilmentService } from "./modules/orders/fulfilment.service";
+import { createFulfilmentService, type FulfilmentService } from "./modules/orders/fulfilment.service";
 import { createOrderRouter, createSimulatedPaymentRouter, createWebhookRouter } from "./modules/orders/order.routes";
 import { createOrderService, type OrderService } from "./modules/orders/order.service";
 import type { PaymentProvider } from "./modules/payments/payment-provider";
@@ -76,8 +76,19 @@ export function createApp(deps: AppDependencies): Express {
   return buildApp(deps).app;
 }
 
+/** The services behind the HTTP routes, for background jobs and the demo seed script. */
+export interface AppServices {
+  orders: OrderService;
+  carts: CartService;
+  fulfilment: FulfilmentService;
+  inventory: InventoryService;
+  categories: CategoryService;
+  products: ProductService;
+  engagement: EngagementService;
+}
+
 /** As `createApp`, but also exposes the services that background jobs need. */
-export function buildApp(deps: AppDependencies): { app: Express; orders: OrderService } {
+export function buildApp(deps: AppDependencies): { app: Express; orders: OrderService; services: AppServices } {
   const { env, db } = deps;
   const app = express();
 
@@ -192,7 +203,8 @@ export function buildApp(deps: AppDependencies): { app: Express; orders: OrderSe
 
   const storefront = createStorefrontService(db, { currency: env.STORE_CURRENCY, mediaBaseUrl: env.MEDIA_BASE_URL });
   // Before the storefront router, so "/products/:slug/reviews" is matched here.
-  app.use(createEngagementRouter(createEngagementService(db, storefront)));
+  const engagement = createEngagementService(db, storefront);
+  app.use(createEngagementRouter(engagement));
   app.use(createStorefrontRouter(storefront));
   app.use("/cart", createCartRouter(carts, cartCookie));
   // Registered before the order router so "/orders" (the list) is not read as an order reference.
@@ -205,5 +217,5 @@ export function buildApp(deps: AppDependencies): { app: Express; orders: OrderSe
   app.use(notFoundHandler);
   app.use(errorHandler);
 
-  return { app, orders };
+  return { app, orders, services: { orders, carts, fulfilment, inventory, categories, products, engagement } };
 }
