@@ -55,7 +55,7 @@ export function CardCartButton({ productName, productSlug, variantId, inStock }:
       >
         {state === "added" ? <CheckIcon width={18} height={18} /> : <CartIcon width={18} height={18} />}
       </button>
-      <span role="status" className="visually-hidden">
+      <span aria-live="polite" className="visually-hidden">
         {state === "added" ? `Added ${productName} to your cart` : ""}
         {state === "failed" ? `Could not add ${productName}. Open the product to see why.` : ""}
       </span>

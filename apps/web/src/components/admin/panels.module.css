@@ -251,3 +251,10 @@
     margin-bottom: var(--space-2);
   }
 }
+
+/* Grid children may shrink below their content, so a wide table scrolls inside its card
+   instead of widening the page. */
+.page > *,
+.columns > * {
+  min-width: 0;
+}

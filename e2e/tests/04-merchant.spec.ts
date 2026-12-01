@@ -4,24 +4,27 @@ import { field, signIn, visibleText } from "./helpers";
 test.describe("merchant workspace", () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page, "admin", "/admin");
-    await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
   });
 
-  test("the overview reports real sales and the work waiting", async ({ page }) => {
-    await expect(page.getByRole("link", { name: "Last 30 days" })).toHaveAttribute("aria-current", "true");
-    await expect(visibleText(page, "Revenue", { exact: true })).toBeVisible();
+  test("the dashboard reports real sales and the work waiting", async ({ page }) => {
+    await expect(field(page, "Reporting period")).toHaveValue("30");
+    await expect(visibleText(page, "Revenue", { exact: true }).first()).toBeVisible();
+    // Conversion is a real figure: paid orders divided by counted visits.
+    await expect(visibleText(page, /\d+ paid of \d+ visits/)).toBeVisible();
+    await expect(page.getByRole("list", { name: "Chart legend" })).toContainText("Previous period");
     await expect(page.getByRole("group", { name: /Daily revenue line chart, 30 days/ })).toBeVisible();
 
     const attention = page.getByRole("region", { name: "Needs your attention" });
     await expect(attention.getByRole("link", { name: /to process/ })).toBeVisible();
     await expect(attention.getByRole("link", { name: /refund to issue/ })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Low stock" })).toContainText("Brew Pour-Over Kettle");
+    await expect(page.getByRole("region", { name: "Low Stock" })).toContainText("Brew Pour-Over Kettle");
 
     // The chart's figures are also available as a table.
     await visibleText(page, "View as a table").click();
     await expect(page.getByRole("table", { name: "Daily revenue and paid orders" }).getByRole("row")).toHaveCount(31);
 
-    await page.getByRole("link", { name: "Last 7 days" }).click();
+    await field(page, "Reporting period").selectOption("7");
     await expect(page).toHaveURL(/days=7/);
     await expect(page.getByRole("group", { name: /Daily revenue line chart, 7 days/ })).toBeVisible();
   });
@@ -84,24 +87,24 @@ test.describe("merchant workspace", () => {
 
     const row = page.getByRole("row").filter({ hasText: "TRANSIT-01" });
     await expect(row).toContainText("Low");
-    await row.getByRole("button", { name: /Adjust stock for Transit Weekender/ }).click();
+    await row.getByRole("button", { name: /Adjust stock for Transit Canvas Tote/ }).click();
 
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Units received").fill("12");
     await dialog.getByLabel("Note").fill("Restocked by the end-to-end test");
     await dialog.getByRole("button", { name: "Save adjustment" }).click();
 
-    await expect(visibleText(page, "Transit Weekender now has 12 in stock.")).toBeVisible();
+    await expect(visibleText(page, "Transit Canvas Tote now has 12 in stock.")).toBeVisible();
     await expect(row).not.toContainText("Low");
 
-    await row.getByRole("link", { name: /Stock history for Transit Weekender/ }).click();
+    await row.getByRole("link", { name: /Stock history for Transit Canvas Tote/ }).click();
     const latest = page.getByRole("table").getByRole("row").nth(1);
     await expect(latest).toContainText("Restock");
     await expect(latest).toContainText("+12");
     await expect(latest).toContainText("Restocked by the end-to-end test");
 
     // The storefront now sells it.
-    await page.goto("/products/transit-weekender");
+    await page.goto("/products/transit-canvas-tote");
     await expect(page.getByRole("button", { name: "Add to cart" })).toBeVisible();
   });
 

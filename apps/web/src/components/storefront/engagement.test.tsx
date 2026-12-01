@@ -108,7 +108,7 @@ it("shows one badge, putting stock before bestseller, new and sale", () => {
 
     await userEvent.setup().click(screen.getByRole("button", { name: "Add Luma Desk Lamp to cart" }));
 
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Added Luma Desk Lamp to your cart"));
+    expect(await screen.findByText("Added Luma Desk Lamp to your cart")).toBeInTheDocument();
     expect(JSON.parse(String(calls("POST")[0]![1]?.body))).toEqual({ variantId: VARIANT_ID, quantity: 1 });
   });
 

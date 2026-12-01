@@ -3,7 +3,7 @@
 A single-merchant e-commerce platform: a customer storefront, a merchant workspace and a REST API.
 It is a portfolio project. Products are fictional and payments run in provider test mode only.
 
-**Status:** All product capabilities are built and covered by unit, integration and end-to-end tests, with demo data and a reset. Not done yet: deployment, page caching and image resizing, which depend on the hosting choice.
+**Status:** All product capabilities are built and covered by unit, integration and end-to-end tests, with demo data and a reset. The storefront and merchant workspace follow the project's design mockup. Not done yet: deployment, page caching and image resizing, which depend on the hosting choice.
 
 ## Stack
 
@@ -69,8 +69,8 @@ Check the API:
 |---|---|---|
 | Unit and component | Money and slug helpers, URL state, forms, the cart, the chart, each admin screen's logic | `npm run test` |
 | API integration | Every endpoint against a real PostgreSQL test database: validation, authorization, stock and payment integrity, concurrency | `npm run test` |
-| End to end | The real web app and API in a browser: browsing, guest purchase, declined payment, accounts, wishlist, reviews, fulfilment, inventory, product creation | `npm run e2e` |
-| Accessibility | Automated WCAG 2.1 A and AA scan of 20 screens, plus a keyboard-only journey | part of `npm run e2e` |
+| End to end | The real web app and API in a browser: browsing, menus, guest purchase, declined payment, discount codes, accounts, wishlist, reviews, fulfilment, inventory, product creation, customers, reports and settings | `npm run e2e` |
+| Accessibility | Automated WCAG 2.1 A and AA scan of 25 screens, plus a keyboard-only journey | part of `npm run e2e` |
 | Mobile | No horizontal scrolling, working filters and a full purchase at phone size | part of `npm run e2e` |
 
 End-to-end tests start their own API (port 4100) and a production build of the web app (port 3200) against a separate `commercehub_e2e` database that is wiped and reseeded on every run, so they never touch development data and can run while `npm run dev` is up. To drive a browser you already have instead of downloading one, set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`. Otherwise run `npx playwright install chromium` once.
@@ -86,7 +86,8 @@ Automated accessibility checks find only some problems. They do not replace test
 | Checkout | Guest checkout, with optional account |
 | Variants | Simple variants: one option set per product, each with its own SKU and stock |
 | Payments | Paystack test mode |
-| In scope beyond the base spec | Sale pricing, wishlist, verified-purchase reviews, Buy Now |
+| In scope beyond the base spec | Sale pricing, wishlist, verified-purchase reviews, Buy Now, discount codes, sales reports with CSV export, visit counting |
+| Photography | Licensed photographs stored in the repository, with sources in [ATTRIBUTION.md](ATTRIBUTION.md) |
 
 ## Identity and access
 
@@ -177,14 +178,42 @@ The Paystack adapter is covered by tests against recorded response shapes. It ha
 | Revenue | Counted on the day the payment was confirmed, and only while that payment stands. Unpaid, failed and refunded orders add nothing. |
 | Periods | Last 7, 30 or 90 days, each compared with the same number of days before it. |
 | Days | Cut at midnight in the store's time zone (`STORE_TIME_ZONE`, default `Africa/Lagos`), not UTC. |
-| Checkout completion | Share of started checkouts whose payment completed. Shown instead of a "conversion rate", because the store does not track visits. |
-| Chart | One line of daily revenue with a keyboard-accessible readout and a table view of the same data. Colour validated for chart use. |
+| Conversion | Paid orders divided by visits. A visit is one browser session, counted by a single request that carries no data; only the time is stored. With no visits the figure is shown as unknown, never estimated. |
+| Checkout completion | Share of started checkouts whose payment completed, on the Analytics page. |
+| Chart | Daily revenue for this period and the previous one on a shared axis. The two lines differ in colour and stroke, with a legend, a keyboard-accessible readout and a table view of the same data. Colours validated for chart use, including colour-blind separation. |
+
+## Discount codes
+
+| Concern | Approach |
+|---|---|
+| Who decides | The browser sends only the code. The server decides whether it applies and how much it takes off, and charges that amount. |
+| Rules | Percentage (up to 90%) or fixed amount, with optional minimum spend, start and end dates and a usage limit. A discount never leaves less than ₦100 to pay for the items; delivery is charged separately. |
+| Usage limit | A use is taken when the order is placed, with one conditional `UPDATE` inside the order's transaction, so two orders racing for the last use cannot both get it. |
+| Abandoned orders | If the order is never paid for, its use of the code is returned along with its stock. |
+| History | An order stores the code as typed and the amount taken off, so deleting a code never changes what past orders say. |
+| Refusals | Each has its own message (not valid, not active yet, expired, limit reached, minimum spend). A code that does not exist and one that is switched off get the same answer. |
+
+## Customers, analytics and reports
+
+| Area | Approach |
+|---|---|
+| Customers | Registered customers with paid orders, total spent and last order, searchable by name or email. Guests are not listed: they have no account. |
+| Analytics | Visits, checkouts started and paid orders side by side, with the previous period for comparison. |
+| Reports | Sales for any date range of up to a year, by day, by product and by top-level category, cut at midnight in the store's time zone. |
+| CSV exports | Orders, sales by product and the current stock list. A cell that a spreadsheet would run as a formula is neutralised, so a customer's name or address cannot plant one. |
+| Settings | An administrator can change their name and password. Changing the password signs out the account's other sessions. Store configuration is shown but not editable. |
+
+## Photographs
+
+The demo catalogue uses real photographs from Pexels, stored in the repository under `apps/api/src/demo/photos` and `apps/web/public/images` rather than hot-linked. Every file's photographer, source and changes are listed in [ATTRIBUTION.md](ATTRIBUTION.md) and in a machine-readable `manifest.json`. Selection rules: no prominent third-party logos, no recognisable branded products, no people. CommerceHub is fictional, and nothing in these photographs implies endorsement.
+
+Product descriptions follow two light conventions: the first paragraph is the summary shown on cards, and lines starting with `- ` are shown as the product's key features.
 
 ## Wishlist, reviews and Buy Now
 
 | Feature | Approach |
 |---|---|
-| Wishlist | Per signed-in customer. Saving and removing are idempotent. A visitor who is not signed in is sent to sign in and returned to the product. |
+| Wishlist | Per signed-in customer, with a heart on every product card. One request tells a page which products are saved, however many cards it shows. Saving and removing are idempotent. A visitor who is not signed in is sent to sign in and returned to the product. |
 | Reviews | Only a customer with a **delivered** order containing the product can review it, checked on the server on every write. One review per customer per product, replaceable and deletable by its author. |
 | Ratings | Products show stars only once a real review exists. The average on cards, the product page and the review list all come from the same rows. |
 | Reviewer privacy | Shown as first name and last initial. Emails and full names never leave the server. |

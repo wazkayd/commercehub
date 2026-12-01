@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/storefront/Breadcrumbs";
 import { ProductCard, ProductGridSkeleton } from "@/components/storefront/ProductCard";
-import styles from "@/components/storefront/WishlistButton.module.css";
+import styles from "./page.module.css";
 import { WishlistRemoveButton } from "@/components/storefront/WishlistRemoveButton";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { serverApiGet } from "@/lib/server/api";
@@ -41,7 +41,7 @@ async function Wishlist() {
   if (result.data.items.length === 0) {
     return (
       <StatePanel title="Nothing saved yet" actions={<Link href="/shop">Browse products</Link>}>
-        Use the Save button on a product to keep it here for later.
+        Use the heart on a product to keep it here for later.
       </StatePanel>
     );
   }
