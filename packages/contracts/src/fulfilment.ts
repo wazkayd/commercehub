@@ -216,6 +216,8 @@ export const inventoryItemSchema = z.object({
   isLow: z.boolean(),
   /** False for retired variants and for products that are not on sale. */
   isSellable: z.boolean(),
+  /** The product's first image, for recognising the item at a glance. */
+  imageUrl: z.string().nullable(),
 });
 export type InventoryItem = z.infer<typeof inventoryItemSchema>;
 

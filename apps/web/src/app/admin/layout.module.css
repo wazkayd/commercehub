@@ -5,7 +5,8 @@
 }
 
 .main {
-  padding: var(--space-8) var(--gutter);
+  min-width: 0;
+  padding: var(--space-5) var(--gutter) var(--space-10);
 }
 
 /* Centred single panel, used before access is confirmed and when it is refused. */

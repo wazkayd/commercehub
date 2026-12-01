@@ -36,6 +36,8 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
 const TABLES = [
+  "visits",
+  "discount_codes",
   "reviews",
   "wishlist_items",
   "payment_events",
@@ -270,6 +272,22 @@ export async function seedDemo(options: DemoSeedOptions): Promise<DemoSeedResult
     await placeDemoOrder(plan);
   }
   clock = realNow;
+
+  // ---- Visits ---------------------------------------------------------------
+
+  // Sixty days of storefront visits, so the conversion rate has a denominator. The daily
+  // count follows a fixed pattern (busier at weekends), not chance, so every seed is alike.
+  const visits: Array<{ createdAt: Date }> = [];
+  for (let daysAgo = 59; daysAgo >= 0; daysAgo -= 1) {
+    const day = new Date(startOfUtcDay(realNow) - daysAgo * DAY);
+    const weekend = day.getUTCDay() === 0 || day.getUTCDay() === 6;
+    const count = 14 + ((daysAgo * 7) % 9) + (weekend ? 8 : 0) + (daysAgo < 30 ? 4 : 0);
+    for (let visit = 0; visit < count; visit += 1) {
+      const at = new Date(day.getTime() + 7 * HOUR + Math.floor((visit * 15 * HOUR) / count));
+      if (at.getTime() <= realNow.getTime()) visits.push({ createdAt: at });
+    }
+  }
+  await db.visit.createMany({ data: visits });
 
   // ---- Reviews --------------------------------------------------------------
 

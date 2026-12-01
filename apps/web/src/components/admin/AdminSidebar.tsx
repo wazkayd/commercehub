@@ -2,8 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ComponentType, ReactNode, SVGProps } from "react";
-import { BoxIcon, ClipboardIcon, HomeIcon, LayersIcon, TagIcon } from "../icons";
+import type { ComponentType, SVGProps } from "react";
+import {
+  BoxIcon,
+  ChartIcon,
+  ClipboardIcon,
+  HomeIcon,
+  LayersIcon,
+  MegaphoneIcon,
+  ReportIcon,
+  SettingsIcon,
+  UsersIcon,
+} from "../icons";
 import { Logo } from "../Logo";
 import styles from "./AdminSidebar.module.css";
 
@@ -11,15 +21,22 @@ interface NavItem {
   href: string;
   label: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
+  /** Other sections that belong under this item, e.g. categories under Products. */
+  alsoActiveFor?: string[];
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/admin", label: "Overview", icon: HomeIcon },
+  { href: "/admin", label: "Dashboard", icon: HomeIcon },
   { href: "/admin/orders", label: "Orders", icon: ClipboardIcon },
-  { href: "/admin/products", label: "Products", icon: BoxIcon },
-  { href: "/admin/categories", label: "Categories", icon: TagIcon },
+  { href: "/admin/products", label: "Products", icon: BoxIcon, alsoActiveFor: ["/admin/categories"] },
   { href: "/admin/inventory", label: "Inventory", icon: LayersIcon },
+  { href: "/admin/customers", label: "Customers", icon: UsersIcon },
+  { href: "/admin/marketing", label: "Marketing", icon: MegaphoneIcon },
+  { href: "/admin/analytics", label: "Analytics", icon: ChartIcon },
+  { href: "/admin/reports", label: "Reports", icon: ReportIcon },
 ];
+
+const SETTINGS: NavItem = { href: "/admin/settings", label: "Settings", icon: SettingsIcon };
 
 /** "/admin" is active only on an exact match; sections are active for their sub-pages too. */
 export function isActivePath(pathname: string, href: string): boolean {
@@ -28,13 +45,31 @@ export function isActivePath(pathname: string, href: string): boolean {
 }
 
 interface AdminSidebarProps {
-  userName: string;
-  /** Sign-out control, supplied by the layout. */
-  signOut: ReactNode;
+  /** Paid orders waiting to be processed or shipped, shown beside "Orders". */
+  ordersWaiting?: number;
 }
 
-export function AdminSidebar({ userName, signOut }: AdminSidebarProps) {
+export function AdminSidebar({ ordersWaiting = 0 }: AdminSidebarProps) {
   const pathname = usePathname();
+
+  const renderItem = ({ href, label, icon: ItemIcon, alsoActiveFor = [] }: NavItem) => {
+    const active = [href, ...alsoActiveFor].some((candidate) => isActivePath(pathname, candidate));
+    const badge = href === "/admin/orders" && ordersWaiting > 0 ? ordersWaiting : null;
+    return (
+      <li key={href}>
+        <Link href={href} className={`${styles.link} ${active ? styles.active : ""}`} aria-current={active ? "page" : undefined}>
+          <ItemIcon />
+          <span>{label}</span>
+          {badge !== null ? (
+            <span className={styles.badge}>
+              {badge > 99 ? "99+" : badge}
+              <span className="visually-hidden"> waiting</span>
+            </span>
+          ) : null}
+        </Link>
+      </li>
+    );
+  };
 
   return (
     <aside className={styles.sidebar}>
@@ -43,30 +78,11 @@ export function AdminSidebar({ userName, signOut }: AdminSidebarProps) {
       </div>
       <nav aria-label="Merchant workspace">
         <ul className={styles.list}>
-          {NAV_ITEMS.map(({ href, label, icon: ItemIcon }) => {
-            const active = isActivePath(pathname, href);
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  className={`${styles.link} ${active ? styles.active : ""}`}
-                  aria-current={active ? "page" : undefined}
-                >
-                  <ItemIcon />
-                  <span>{label}</span>
-                </Link>
-              </li>
-            );
-          })}
+          {NAV_ITEMS.map(renderItem)}
+          <li className={styles.divider} role="separator" />
+          {renderItem(SETTINGS)}
         </ul>
       </nav>
-      <div className={styles.account}>
-        <p className={styles.accountName}>
-          <span className="visually-hidden">Signed in as </span>
-          {userName}
-        </p>
-        {signOut}
-      </div>
     </aside>
   );
 }

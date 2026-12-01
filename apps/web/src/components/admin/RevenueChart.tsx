@@ -13,6 +13,8 @@ export interface DailyPoint {
 
 interface RevenueChartProps {
   daily: DailyPoint[];
+  /** The same number of days immediately before, drawn as a dashed comparison line. */
+  previous?: Array<{ date: string; revenueMinor: number }>;
   currency: string;
 }
 
@@ -20,10 +22,12 @@ const HEIGHT = 260;
 const MARGIN = { top: 12, right: 16, bottom: 30, left: 56 };
 
 /**
- * Daily revenue as a single line. One series, so no legend: the card title names it.
+ * Daily revenue as a line, optionally with the previous period behind it. The two series
+ * differ in colour and in stroke (solid against dashed), and a legend names them, so the
+ * comparison never rests on colour alone. Both share one axis: they are the same measure.
  * Exact values are reachable three ways: hovering, arrow keys when focused, and the table below.
  */
-export function RevenueChart({ daily, currency }: RevenueChartProps) {
+export function RevenueChart({ daily, previous, currency }: RevenueChartProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
   const [active, setActive] = useState<number | null>(null);
@@ -41,7 +45,9 @@ export function RevenueChart({ daily, currency }: RevenueChartProps) {
 
   const plotWidth = width - MARGIN.left - MARGIN.right;
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
-  const scale = niceScale(Math.max(...daily.map((point) => point.revenueMinor), 0));
+  // Compared day for day: the first day of this period against the first day of the last.
+  const earlier = previous && previous.length === daily.length ? previous : null;
+  const scale = niceScale(Math.max(...daily.map((point) => point.revenueMinor), ...(earlier ?? []).map((point) => point.revenueMinor), 0));
   const hasSales = daily.some((point) => point.revenueMinor > 0);
 
   const x = (index: number) => MARGIN.left + (daily.length <= 1 ? plotWidth / 2 : (index / (daily.length - 1)) * plotWidth);
@@ -49,6 +55,9 @@ export function RevenueChart({ daily, currency }: RevenueChartProps) {
   const baseline = y(0);
 
   const line = daily.map((point, index) => `${index === 0 ? "M" : "L"}${x(index).toFixed(1)},${y(point.revenueMinor).toFixed(1)}`).join(" ");
+  const earlierLine = (earlier ?? [])
+    .map((point, index) => `${index === 0 ? "M" : "L"}${x(index).toFixed(1)},${y(point.revenueMinor).toFixed(1)}`)
+    .join(" ");
   const area = daily.length > 0 ? `${line} L${x(daily.length - 1).toFixed(1)},${baseline} L${x(0).toFixed(1)},${baseline} Z` : "";
 
   const lastIndex = daily.length - 1;
@@ -77,6 +86,17 @@ export function RevenueChart({ daily, currency }: RevenueChartProps) {
   return (
     <div className={styles.wrap}>
       {!hasSales ? <p className={styles.empty}>No sales were recorded in this period.</p> : null}
+
+      {earlier ? (
+        <ul className={styles.legend} aria-label="Chart legend">
+          <li>
+            <span className={styles.legendLine} aria-hidden="true" /> This period
+          </li>
+          <li>
+            <span className={`${styles.legendLine} ${styles.legendDashed}`} aria-hidden="true" /> Previous period
+          </li>
+        </ul>
+      ) : null}
 
       <div
         ref={frameRef}
@@ -110,6 +130,8 @@ export function RevenueChart({ daily, currency }: RevenueChartProps) {
               {formatCalendarDate(daily[index]!.date)}
             </text>
           ))}
+
+          {earlier ? <path d={earlierLine} className={styles.earlierLine} /> : null}
 
           {hasSales ? (
             <>
@@ -156,6 +178,12 @@ export function RevenueChart({ daily, currency }: RevenueChartProps) {
             <span className={styles.tooltipMeta}>
               {point.paidOrders === 1 ? "1 order" : `${point.paidOrders} orders`} · {formatCalendarDate(point.date, "full")}
             </span>
+            {earlier && earlier[shown] ? (
+              <span className={styles.tooltipMeta}>
+                <span className={`${styles.key} ${styles.keyEarlier}`} aria-hidden="true" />
+                {formatMoney(earlier[shown].revenueMinor, currency)} on {formatCalendarDate(earlier[shown].date)}, previous period
+              </span>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -174,14 +202,20 @@ export function RevenueChart({ daily, currency }: RevenueChartProps) {
                 <th scope="col" className={styles.numeric}>
                   Paid orders
                 </th>
+                {earlier ? (
+                  <th scope="col" className={styles.numeric}>
+                    Previous period
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
-              {daily.map((row) => (
+              {daily.map((row, index) => (
                 <tr key={row.date}>
                   <th scope="row">{formatCalendarDate(row.date, "full")}</th>
                   <td className={styles.numeric}>{formatMoney(row.revenueMinor, currency)}</td>
                   <td className={styles.numeric}>{row.paidOrders}</td>
+                  {earlier ? <td className={styles.numeric}>{formatMoney(earlier[index]!.revenueMinor, currency)}</td> : null}
                 </tr>
               ))}
             </tbody>

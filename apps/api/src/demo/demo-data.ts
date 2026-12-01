@@ -319,7 +319,10 @@ export interface DemoOrder {
   delivery?: DeliveryMethod;
 }
 
-/** Spread over the last four weeks so the Overview chart and comparisons have something to show. */
+/**
+ * Spread over the last eight weeks: the most recent four fill the dashboard, and the four
+ * before them give its comparisons ("+12% vs previous 30 days") something real to compare with.
+ */
 export const DEMO_ORDERS: DemoOrder[] = [
   { customer: 0, daysAgo: 27, hour: 10, items: [{ sku: "NOVA-BLK", quantity: 1 }], outcome: "delivered" },
   { customer: 1, daysAgo: 25, hour: 14, items: [{ sku: "LUMA-01", quantity: 1 }, { sku: "MUG-OAT", quantity: 2 }], outcome: "delivered" },
@@ -347,6 +350,17 @@ export const DEMO_ORDERS: DemoOrder[] = [
   { customer: 3, daysAgo: 13, hour: 15, items: [{ sku: "CUSH-01", quantity: 2 }, { sku: "DOME-01", quantity: 1 }], outcome: "delivered" },
   { customer: 0, daysAgo: 10, hour: 10, items: [{ sku: "MERID-01", quantity: 1 }], outcome: "delivered", delivery: "EXPRESS" },
   { customer: 2, daysAgo: 8, hour: 14, items: [{ sku: "EVERY-01", quantity: 2 }, { sku: "KEY-CRM", quantity: 1 }], outcome: "delivered" },
+  // The month before.
+  { customer: 1, daysAgo: 56, hour: 11, items: [{ sku: "NOVA-BLK", quantity: 1 }], outcome: "delivered" },
+  { customer: 3, daysAgo: 53, hour: 16, items: [{ sku: "FLOW-01", quantity: 2 }], outcome: "delivered" },
+  { customer: null, daysAgo: 50, hour: 9, items: [{ sku: "CUSH-01", quantity: 1 }, { sku: "AMBER-01", quantity: 1 }], outcome: "delivered" },
+  { customer: 0, daysAgo: 47, hour: 13, items: [{ sku: "PULSE-01", quantity: 1 }], outcome: "delivered" },
+  { customer: 2, daysAgo: 44, hour: 18, items: [{ sku: "KEY-MOSS", quantity: 1 }], outcome: "delivered", delivery: "EXPRESS" },
+  { customer: 1, daysAgo: 41, hour: 10, items: [{ sku: "VASE-01", quantity: 1 }], outcome: "delivered" },
+  { customer: null, daysAgo: 39, hour: 20, items: [{ sku: "SOLIS-01", quantity: 1 }], outcome: "abandoned" },
+  { customer: 3, daysAgo: 36, hour: 12, items: [{ sku: "HALO-01", quantity: 1 }], outcome: "delivered" },
+  { customer: 0, daysAgo: 33, hour: 15, items: [{ sku: "MERID-01", quantity: 1 }], outcome: "delivered" },
+  { customer: 2, daysAgo: 31, hour: 9, items: [{ sku: "VOY-01", quantity: 1 }, { sku: "FLOW-01", quantity: 1 }], outcome: "delivered" },
 ];
 
 export interface DemoReview {

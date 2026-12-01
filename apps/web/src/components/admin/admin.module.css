@@ -10,7 +10,16 @@
 }
 
 .title {
-  font-size: var(--text-xl);
+  font-size: 1.6rem;
+}
+
+.headerEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin-left: auto;
 }
 
 .backLink {

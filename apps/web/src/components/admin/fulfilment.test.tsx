@@ -142,7 +142,7 @@ describe("InventoryTable", () => {
     stockOnHand: 20,
     lowStockThreshold: 5,
     isLow: false,
-    isSellable: true,
+    isSellable: true, imageUrl: null,
     ...overrides,
   });
 

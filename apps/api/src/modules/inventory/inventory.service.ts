@@ -3,10 +3,20 @@ import { Prisma } from "../../generated/prisma/client";
 import { HttpError } from "../../http/errors";
 import type { PrismaClient } from "../../lib/prisma";
 
-const itemInclude = { product: { select: { id: true, name: true, status: true } } } satisfies Prisma.ProductVariantInclude;
+const itemInclude = {
+  product: {
+    select: {
+      id: true,
+      name: true,
+      status: true,
+      images: { orderBy: { position: "asc" }, take: 1, select: { storageKey: true } },
+    },
+  },
+} satisfies Prisma.ProductVariantInclude;
 type VariantRow = Prisma.ProductVariantGetPayload<{ include: typeof itemInclude }>;
 
-function toItem(row: VariantRow): InventoryItem {
+function buildItem(row: VariantRow, mediaBaseUrl: string): InventoryItem {
+  const image = row.product.images[0];
   return {
     variantId: row.id,
     productId: row.product.id,
@@ -17,6 +27,7 @@ function toItem(row: VariantRow): InventoryItem {
     lowStockThreshold: row.lowStockThreshold,
     isLow: row.stockOnHand <= row.lowStockThreshold,
     isSellable: row.isActive && row.product.status === "ACTIVE",
+    imageUrl: image ? `${mediaBaseUrl}/${image.storageKey}` : null,
   };
 }
 
@@ -31,7 +42,9 @@ interface MovementRow {
   created_at: Date;
 }
 
-export function createInventoryService(db: PrismaClient) {
+export function createInventoryService(db: PrismaClient, options: { mediaBaseUrl: string }) {
+  const toItem = (row: VariantRow) => buildItem(row, options.mediaBaseUrl);
+
   async function findItem(variantId: string): Promise<InventoryItem> {
     const row = await db.productVariant.findUnique({ where: { id: variantId }, include: itemInclude });
     if (!row) throw HttpError.notFound("Stock item not found");

@@ -1,4 +1,4 @@
-import type { AnalyticsRange, AnalyticsSummary, PeriodTotals } from "@commercehub/contracts";
+import type { AnalyticsRange, AnalyticsSummary, Attention, PeriodTotals } from "@commercehub/contracts";
 import type { PrismaClient } from "../../lib/prisma";
 
 interface AnalyticsOptions {
@@ -15,6 +15,7 @@ interface DailyRow {
   units: bigint;
   started: bigint;
   completed: bigint;
+  visits: bigint;
 }
 
 function totals(rows: DailyRow[]): PeriodTotals {
@@ -22,6 +23,7 @@ function totals(rows: DailyRow[]): PeriodTotals {
   const revenueMinor = sum((row) => row.revenue);
   const paidOrders = sum((row) => row.paid_orders);
   const checkoutsStarted = sum((row) => row.started);
+  const visits = sum((row) => row.visits);
   return {
     revenueMinor,
     paidOrders,
@@ -29,6 +31,8 @@ function totals(rows: DailyRow[]): PeriodTotals {
     averageOrderMinor: paidOrders > 0 ? Math.round(revenueMinor / paidOrders) : null,
     checkoutsStarted,
     checkoutCompletion: checkoutsStarted > 0 ? sum((row) => row.completed) / checkoutsStarted : null,
+    visits,
+    conversion: visits > 0 ? paidOrders / visits : null,
   };
 }
 
@@ -36,7 +40,29 @@ export function createAnalyticsService(db: PrismaClient, options: AnalyticsOptio
   const now = options.now ?? (() => new Date());
   const { timeZone } = options;
 
+  /** Work waiting on the merchant right now, whatever period is being reported. */
+  async function attention(): Promise<Attention> {
+    const [toProcess, toShip, refundsDue, lowStock] = await Promise.all([
+      db.order.count({ where: { status: "PAID" } }),
+      db.order.count({ where: { status: "PROCESSING" } }),
+      db.payment.count({ where: { status: "REFUND_DUE" } }),
+      db.$queryRaw<Array<{ total: bigint }>>`
+        SELECT COUNT(*) AS total
+        FROM product_variants v JOIN products p ON p.id = v.product_id
+        WHERE v.is_active AND p.status = 'ACTIVE' AND v.stock_on_hand <= v.low_stock_threshold
+      `,
+    ]);
+    return { toProcess, toShip, refundsDue, lowStock: Number(lowStock[0]?.total ?? 0) };
+  }
+
   return {
+    attention,
+
+    /** Counts one storefront visit. Nothing about the visitor is stored. */
+    async recordVisit(): Promise<void> {
+      await db.visit.create({ data: { createdAt: now() } });
+    },
+
     /**
      * Sales figures for the last `days` days and the `days` before them.
      *
@@ -72,16 +98,23 @@ export function createAnalyticsService(db: PrismaClient, options: AnalyticsOptio
           FROM orders o
           LEFT JOIN payments p ON p.order_id = o.id
           GROUP BY 1
+        ),
+        visited AS (
+          SELECT (v.created_at AT TIME ZONE ${timeZone})::date AS day, COUNT(*) AS visits
+          FROM visits v
+          GROUP BY 1
         )
         SELECT d.day::text AS day,
                COALESCE(paid.revenue, 0)::bigint AS revenue,
                COALESCE(paid.paid_orders, 0)::bigint AS paid_orders,
                COALESCE(paid.units, 0)::bigint AS units,
                COALESCE(started.started, 0)::bigint AS started,
-               COALESCE(started.completed, 0)::bigint AS completed
+               COALESCE(started.completed, 0)::bigint AS completed,
+               COALESCE(visited.visits, 0)::bigint AS visits
         FROM days d
         LEFT JOIN paid ON paid.day = d.day
         LEFT JOIN started ON started.day = d.day
+        LEFT JOIN visited ON visited.day = d.day
         ORDER BY d.day
       `;
 
@@ -89,7 +122,7 @@ export function createAnalyticsService(db: PrismaClient, options: AnalyticsOptio
       const currentRows = rows.slice(days);
       const firstDay = currentRows[0]?.day;
 
-      const [topProducts, toProcess, toShip, refundsDue, lowStock] = await Promise.all([
+      const [topProducts, waiting] = await Promise.all([
         firstDay
           ? db.$queryRaw<Array<{ product_name: string; units: bigint; revenue: bigint }>>`
               SELECT i.product_name, SUM(i.quantity) AS units, SUM(i.line_total_minor) AS revenue
@@ -103,14 +136,7 @@ export function createAnalyticsService(db: PrismaClient, options: AnalyticsOptio
               LIMIT 5
             `
           : Promise.resolve([]),
-        db.order.count({ where: { status: "PAID" } }),
-        db.order.count({ where: { status: "PROCESSING" } }),
-        db.payment.count({ where: { status: "REFUND_DUE" } }),
-        db.$queryRaw<Array<{ total: bigint }>>`
-          SELECT COUNT(*) AS total
-          FROM product_variants v JOIN products p ON p.id = v.product_id
-          WHERE v.is_active AND p.status = 'ACTIVE' AND v.stock_on_hand <= v.low_stock_threshold
-        `,
+        attention(),
       ]);
 
       return {
@@ -124,12 +150,13 @@ export function createAnalyticsService(db: PrismaClient, options: AnalyticsOptio
           revenueMinor: Number(row.revenue),
           paidOrders: Number(row.paid_orders),
         })),
+        previousDaily: previousRows.map((row) => ({ date: row.day, revenueMinor: Number(row.revenue) })),
         topProducts: topProducts.map((row) => ({
           productName: row.product_name,
           unitsSold: Number(row.units),
           revenueMinor: Number(row.revenue),
         })),
-        attention: { toProcess, toShip, refundsDue, lowStock: Number(lowStock[0]?.total ?? 0) },
+        attention: waiting,
       };
     },
   };

@@ -2,6 +2,7 @@ import { PRODUCT_STATUS_LABEL, type ProductStatus } from "@commercehub/contracts
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { StatePanel } from "../ui/StatePanel";
+import { AdminTopControls } from "./AdminTopControls";
 import styles from "./admin.module.css";
 
 interface PageHeaderProps {
@@ -21,7 +22,10 @@ export function PageHeader({ title, back, actions }: PageHeaderProps) {
       ) : null}
       <div className={styles.header}>
         <h1 className={styles.title}>{title}</h1>
-        {actions ? <div className={styles.actions}>{actions}</div> : null}
+        <div className={styles.headerEnd}>
+          {actions ? <div className={styles.actions}>{actions}</div> : null}
+          <AdminTopControls />
+        </div>
       </div>
     </div>
   );

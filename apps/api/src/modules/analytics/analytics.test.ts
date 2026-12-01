@@ -131,7 +131,10 @@ describe("GET /admin/analytics/summary", () => {
       averageOrderMinor: null,
       checkoutsStarted: 0,
       checkoutCompletion: null,
+      visits: 0,
+      conversion: null,
     });
+    expect(result.previousDaily).toHaveLength(7);
     expect(result.daily).toHaveLength(7);
     expect(result.daily.every((day) => day.revenueMinor === 0)).toBe(true);
     expect(result.topProducts).toEqual([]);
@@ -257,6 +260,65 @@ describe("GET /admin/analytics/summary", () => {
 
     // Low stock: the mug (3 of threshold 5). The draft product at zero is not on sale, so it is not counted.
     expect(attention).toEqual({ toProcess: 2, toShip: 1, refundsDue: 1, lowStock: 1 });
+    // The sidebar asks for the same counts on their own.
+    expect((await admin.get("/admin/attention")).body).toEqual(attention);
+    expect((await request(app).get("/admin/attention")).status).toBe(401);
+  });
+
+  it("returns the previous period day by day, for the comparison line", async () => {
+    await seedOrder({ paidAt: "2031-06-05T09:00:00Z", items: [{ product: "lamp", quantity: 1 }] }); // previous period
+    await seedOrder({ paidAt: "2031-06-12T09:00:00Z", items: [{ product: "mug", quantity: 1 }] }); // current period
+
+    const result = await summary(7);
+
+    expect(result.previousDaily.map((day) => day.date)).toEqual([
+      "2031-06-02", "2031-06-03", "2031-06-04", "2031-06-05", "2031-06-06", "2031-06-07", "2031-06-08",
+    ]);
+    expect(result.previousDaily.find((day) => day.date === "2031-06-05")!.revenueMinor).toBe(PRICES.lamp);
+    expect(result.previousDaily.reduce((sum, day) => sum + day.revenueMinor, 0)).toBe(result.previous.revenueMinor);
+  });
+});
+
+describe("visits and conversion", () => {
+  it("counts a visit from anyone, storing only the time", async () => {
+    const response = await request(app).post("/visits").set("Origin", "http://localhost:3000").send({ anything: "ignored" });
+
+    expect(response.status).toBe(204);
+    const rows = await db.visit.findMany();
+    expect(rows).toHaveLength(1);
+    expect(Object.keys(rows[0]!).sort()).toEqual(["createdAt", "id"]);
+  });
+
+  it("refuses a visit posted from another site", async () => {
+    const response = await request(app).post("/visits").set("Origin", "https://elsewhere.example");
+
+    expect(response.status).toBe(403);
+    expect(await db.visit.count()).toBe(0);
+  });
+
+  it("reports conversion as paid orders divided by visits, per period", async () => {
+    await db.visit.createMany({
+      data: [
+        ...Array.from({ length: 40 }, () => ({ createdAt: new Date("2031-06-14T10:00:00Z") })), // current
+        ...Array.from({ length: 10 }, () => ({ createdAt: new Date("2031-06-04T10:00:00Z") })), // previous
+      ],
+    });
+    await seedOrder({ paidAt: "2031-06-14T11:00:00Z", items: [{ product: "lamp", quantity: 1 }] });
+    await seedOrder({ paidAt: "2031-06-13T11:00:00Z", items: [{ product: "mug", quantity: 1 }] });
+    await seedOrder({ createdAt: "2031-06-14T12:00:00Z", items: [{ product: "mug", quantity: 1 }], orderStatus: "CANCELLED", paymentStatus: "FAILED" });
+
+    const result = await summary(7);
+
+    expect(result.current.visits).toBe(40);
+    expect(result.current.conversion).toBeCloseTo(2 / 40);
+    expect(result.previous.visits).toBe(10);
+    expect(result.previous.conversion).toBe(0);
+  });
+
+  it("gives no conversion rate, rather than a made-up one, when there were no visits", async () => {
+    await seedOrder({ paidAt: "2031-06-14T11:00:00Z", items: [{ product: "lamp", quantity: 1 }] });
+
+    expect((await summary(7)).current.conversion).toBeNull();
   });
 });
 

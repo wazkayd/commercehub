@@ -121,6 +121,11 @@ describe("demo seed", () => {
     expect(summary.current.paidOrders).toBeGreaterThanOrEqual(13);
     expect(summary.current.revenueMinor).toBeGreaterThan(0);
     expect(summary.current.checkoutCompletion).toBeLessThan(1); // the declined and abandoned checkouts
+    // An earlier month to compare with, and visits to divide by.
+    expect(summary.previous.revenueMinor).toBeGreaterThan(0);
+    expect(summary.current.visits).toBeGreaterThan(summary.current.paidOrders);
+    expect(summary.current.conversion).toBeGreaterThan(0);
+    expect(summary.current.conversion).toBeLessThan(0.2);
     expect(summary.attention).toMatchObject({ toProcess: 2, toShip: 2, refundsDue: 1 });
     expect(summary.attention.lowStock).toBeGreaterThanOrEqual(2);
     expect(summary.topProducts.length).toBeGreaterThan(0);

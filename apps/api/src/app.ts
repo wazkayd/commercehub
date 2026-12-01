@@ -27,6 +27,7 @@ import { createAdminRouter, createAuthRouter } from "./modules/identity/identity
 import { createIdentityService } from "./modules/identity/identity.service";
 import { sessionCookieConfig } from "./modules/identity/session-cookie";
 import { createSessionService } from "./modules/identity/session.service";
+import { rateLimit } from "express-rate-limit";
 import { createAnalyticsService } from "./modules/analytics/analytics.service";
 import { createInventoryService, type InventoryService } from "./modules/inventory/inventory.service";
 import { createFulfilmentAdminRouter, createOrderHistoryRouter } from "./modules/orders/fulfilment.routes";
@@ -191,7 +192,15 @@ export function buildApp(deps: AppDependencies): { app: Express; orders: OrderSe
     storage,
   });
   const fulfilment = createFulfilmentService(db, { now: deps.now });
-  const inventory = createInventoryService(db);
+  const inventory = createInventoryService(db, { mediaBaseUrl: env.MEDIA_BASE_URL });
+  const visitLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 30,
+    standardHeaders: false,
+    legacyHeaders: false,
+    // Over the limit: answer as usual, but do not count the visit.
+    handler: (_req, res) => void res.status(204).end(),
+  });
   const analytics = createAnalyticsService(db, { currency: env.STORE_CURRENCY, timeZone: env.STORE_TIME_ZONE, now: deps.now });
   app.use(
     "/admin",
@@ -200,6 +209,13 @@ export function buildApp(deps: AppDependencies): { app: Express; orders: OrderSe
       createFulfilmentAdminRouter(fulfilment, inventory, analytics),
     ]),
   );
+
+  // One request per browser session, sent by the storefront. Limited per address so the
+  // visit count cannot be inflated cheaply; anything over the limit is simply not counted.
+  app.post("/visits", visitLimiter, async (_req, res) => {
+    await analytics.recordVisit();
+    res.status(204).end();
+  });
 
   const storefront = createStorefrontService(db, { currency: env.STORE_CURRENCY, mediaBaseUrl: env.MEDIA_BASE_URL });
   // Before the storefront router, so "/products/:slug/reviews" is matched here.

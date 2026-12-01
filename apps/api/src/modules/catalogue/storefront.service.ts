@@ -94,7 +94,7 @@ export function createStorefrontService(db: PrismaClient, options: StorefrontOpt
     const rows = await db.$queryRaw<Array<{ product_id: string }>>`
       SELECT s.product_id FROM (${SOLD_UNITS}) s
       JOIN products p ON p.id = s.product_id AND p.status = 'ACTIVE'
-      ORDER BY s.sold DESC, s.product_id ASC
+      ORDER BY s.sold DESC, p.created_at DESC, p.id DESC
       LIMIT ${BESTSELLER_BADGE_COUNT}
     `;
     return new Set(rows.map((row) => row.product_id));

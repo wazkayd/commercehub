@@ -9,16 +9,20 @@ import {
   type AnalyticsRange,
 } from "@commercehub/contracts";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { LoadFailure, PageHeader } from "@/components/admin/AdminPage";
+import { attentionTasks } from "@/components/admin/AdminTopControls";
+import { RangeSelect } from "@/components/admin/RangeSelect";
 import { RevenueChart } from "@/components/admin/RevenueChart";
-import { DateTime, OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
+import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
+import { ArrowRightIcon, BoxIcon, ChartIcon, StoreBagIcon, UsersIcon } from "@/components/icons";
 import { PanelSkeleton } from "@/components/ui/StatePanel";
 import { serverApiGet } from "@/lib/server/api";
 import styles from "./overview.module.css";
 
-export const metadata: Metadata = { title: "Overview" };
+export const metadata: Metadata = { title: "Dashboard" };
 
 // Admin pages render only after the access check in the layout, so they are never instant.
 // Every page under /admin needs this line (see the layout).
@@ -29,7 +33,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default function AdminOverviewPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      <PageHeader title="Overview" />
+      <PageHeader title="Dashboard" />
       <Suspense fallback={<PanelSkeleton label="Loading your store's figures" />}>
         <Overview searchParams={searchParams} />
       </Suspense>
@@ -56,14 +60,16 @@ function percentDelta(current: number, previous: number): Delta | null {
   return { text: `${percent > 0 ? "+" : "−"}${Math.abs(percent)}%`, direction: percent > 0 ? "up" : "down" };
 }
 
-function pointsDelta(current: number | null, previous: number | null): Delta | null {
+/** A rate that is usually a few percent: shown to one decimal place, and its change in tenths of a point. */
+function ratePointsDelta(current: number | null, previous: number | null): Delta | null {
   if (current === null || previous === null) return null;
-  const points = Math.round((current - previous) * 100);
+  const points = Math.round((current - previous) * 1000) / 10;
   if (points === 0) return { text: "No change", direction: "flat" };
-  return { text: `${points > 0 ? "+" : "−"}${Math.abs(points)} pts`, direction: points > 0 ? "up" : "down" };
+  return { text: `${points > 0 ? "+" : "−"}${Math.abs(points).toFixed(1)} pp`, direction: points > 0 ? "up" : "down" };
 }
 
 interface StatTileProps {
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
   label: string;
   value: string;
   delta: Delta | null;
@@ -72,11 +78,12 @@ interface StatTileProps {
 }
 
 /** A headline figure with its change against the previous period. For all four, up is good. */
-function StatTile({ label, value, delta, comparison, hint }: StatTileProps) {
+function StatTile({ icon: TileIcon, label, value, delta, comparison, hint }: StatTileProps) {
   const tone = delta?.direction === "up" ? styles.up : delta?.direction === "down" ? styles.down : styles.flat;
   const arrow = delta?.direction === "up" ? "▲" : delta?.direction === "down" ? "▼" : "";
   return (
     <div className={styles.tile}>
+      <TileIcon width={24} height={24} className={styles.tileIcon} />
       <p className={styles.tileLabel}>{label}</p>
       <p className={styles.tileValue}>{value}</p>
       <p className={styles.tileDelta}>
@@ -119,70 +126,130 @@ async function Overview({ searchParams }: { searchParams: SearchParams }) {
   ]);
   if (!summary.ok) return <LoadFailure reason={summary.reason} retryHref="/admin" what="overview" />;
 
-  const { current, previous, currency, daily, topProducts, attention } = summary.data;
+  const { current, previous, currency, daily, previousDaily, topProducts, attention } = summary.data;
   const comparison = `vs previous ${days} days`;
   const money = (minor: number) => formatMoney(minor, currency);
+  // Headline figures drop the kobo when there are none, so a large amount fits its tile.
+  const headline = (minor: number) => money(minor).replace(/\.00$/, "");
 
-  const tasks = [
-    { count: attention.toProcess, label: "to process", href: "/admin/orders?status=PAID" },
-    { count: attention.toShip, label: "to ship", href: "/admin/orders?status=PROCESSING" },
-    { count: attention.refundsDue, label: attention.refundsDue === 1 ? "refund to issue" : "refunds to issue", href: "/admin/orders?status=CANCELLED" },
-    { count: attention.lowStock, label: "low on stock", href: "/admin/inventory?lowStock=true" },
-  ].filter((task) => task.count > 0);
+  const tasks = attentionTasks(attention);
 
   return (
     <div className={styles.page}>
-      {/* One filter row above everything it scopes: tiles, chart and best sellers share this period. */}
-      <nav aria-label="Reporting period" className={styles.ranges}>
-        {ANALYTICS_RANGES.map((range) => (
-          <Link
-            key={range}
-            href={range === DEFAULT_ANALYTICS_RANGE ? "/admin" : `/admin?days=${range}`}
-            className={styles.range}
-            aria-current={range === days ? "true" : undefined}
-          >
-            Last {range} days
-          </Link>
-        ))}
-      </nav>
+      {/* One filter above everything it scopes: tiles, chart and best sellers share this period. */}
+      <div className={styles.overviewHead}>
+        <h2 className={styles.overviewTitle}>Overview</h2>
+        <RangeSelect value={days} options={[...ANALYTICS_RANGES]} defaultValue={DEFAULT_ANALYTICS_RANGE} />
+      </div>
 
       <div className={styles.tiles}>
         <StatTile
+          icon={ChartIcon}
           label="Revenue"
-          value={money(current.revenueMinor)}
+          value={headline(current.revenueMinor)}
           delta={percentDelta(current.revenueMinor, previous.revenueMinor)}
           comparison={comparison}
         />
         <StatTile
-          label="Paid orders"
+          icon={StoreBagIcon}
+          label="Orders"
           value={String(current.paidOrders)}
           delta={percentDelta(current.paidOrders, previous.paidOrders)}
           comparison={comparison}
-          hint={current.unitsSold === 1 ? "1 item sold" : `${current.unitsSold} items sold`}
+          hint={`Paid orders. ${current.unitsSold === 1 ? "1 item sold" : `${current.unitsSold} items sold`}`}
         />
         <StatTile
-          label="Average order"
-          value={current.averageOrderMinor === null ? "—" : money(current.averageOrderMinor)}
+          icon={UsersIcon}
+          label="Conversion"
+          value={current.conversion === null ? "—" : `${(current.conversion * 100).toFixed(1)}%`}
+          delta={ratePointsDelta(current.conversion, previous.conversion)}
+          comparison={comparison}
+          hint={`${current.paidOrders} paid of ${current.visits} visit${current.visits === 1 ? "" : "s"}`}
+        />
+        <StatTile
+          icon={BoxIcon}
+          label="AOV"
+          value={current.averageOrderMinor === null ? "—" : headline(current.averageOrderMinor)}
           delta={
             current.averageOrderMinor !== null && previous.averageOrderMinor !== null
               ? percentDelta(current.averageOrderMinor, previous.averageOrderMinor)
               : null
           }
           comparison={comparison}
-        />
-        <StatTile
-          label="Checkout completion"
-          value={current.checkoutCompletion === null ? "—" : `${Math.round(current.checkoutCompletion * 100)}%`}
-          delta={pointsDelta(current.checkoutCompletion, previous.checkoutCompletion)}
-          comparison={comparison}
-          hint={`${current.checkoutsStarted} checkout${current.checkoutsStarted === 1 ? "" : "s"} started`}
+          hint="Average order value"
         />
       </div>
 
-      <Card title="Revenue by day">
+      <Card title="Revenue Trend">
         <p className={styles.muted}>Paid orders only, by the day payment was confirmed.</p>
-        <RevenueChart daily={daily} currency={currency} />
+        <RevenueChart daily={daily} previous={previousDaily} currency={currency} />
       </Card>
+
+      <div className={styles.split}>
+        <Card title="Recent Orders" action={<ViewAll href="/admin/orders" what="orders" />}>
+          {!recent.ok ? (
+            <p className={styles.muted}>Recent orders could not be loaded.</p>
+          ) : recent.data.items.length === 0 ? (
+            <p className={styles.muted}>No orders yet.</p>
+          ) : (
+            <div className={styles.tableScroll}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">Order #</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col" className={styles.numeric}>
+                      Total
+                    </th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recent.data.items.map((order) => (
+                    <tr key={order.reference}>
+                      <th scope="row">
+                        <Link href={`/admin/orders/${order.reference}`} className={styles.link}>
+                          {order.reference}
+                        </Link>
+                      </th>
+                      <td>{order.customerName}</td>
+                      <td className={`${styles.numeric} ${styles.amount}`}>{money(order.totalMinor)}</td>
+                      <td>
+                        <OrderStatusBadge status={order.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+
+        <Card title="Low Stock" action={<ViewAll href="/admin/inventory?lowStock=true" what="low stock items" />}>
+          {!lowStock.ok ? (
+            <p className={styles.muted}>Stock levels could not be loaded.</p>
+          ) : lowStock.data.items.length === 0 ? (
+            <p className={styles.muted}>Every item is above its low-stock level.</p>
+          ) : (
+            <ul className={styles.list}>
+              {lowStock.data.items.map((item) => (
+                <li key={item.variantId} className={styles.stockRow}>
+                  <span className={styles.thumb}>
+                    {item.imageUrl ? <Image src={item.imageUrl} alt="" width={52} height={52} unoptimized className={styles.thumbImage} /> : null}
+                  </span>
+                  <span className={styles.stockText}>
+                    <Link href={`/admin/inventory/${item.variantId}`} className={styles.stockName}>
+                      {item.productName}
+                      {item.optionValue ? <span className={styles.rowMeta}> · {item.optionValue}</span> : null}
+                    </Link>
+                    <span className={styles.low}>{item.stockOnHand === 0 ? "Out of stock" : `Only ${item.stockOnHand} left`}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
 
       <div className={styles.columns}>
         <Card title="Needs your attention">
@@ -218,60 +285,14 @@ async function Overview({ searchParams }: { searchParams: SearchParams }) {
           )}
         </Card>
       </div>
-
-      <div className={styles.columns}>
-        <Card title="Recent orders" action={<Link href="/admin/orders" className={styles.viewAll}>View all</Link>}>
-          {!recent.ok ? (
-            <p className={styles.muted}>Recent orders could not be loaded.</p>
-          ) : recent.data.items.length === 0 ? (
-            <p className={styles.muted}>No orders yet.</p>
-          ) : (
-            <ul className={styles.list}>
-              {recent.data.items.map((order) => (
-                <li key={order.reference} className={styles.row}>
-                  <span>
-                    <Link href={`/admin/orders/${order.reference}`} className={styles.link}>
-                      {order.reference}
-                    </Link>
-                    <span className={styles.rowMeta}>
-                      {" "}
-                      · {order.customerName} · <DateTime value={order.createdAt} dateOnly />
-                    </span>
-                  </span>
-                  <span className={styles.rowEnd}>
-                    <OrderStatusBadge status={order.status} />
-                    <span className={styles.amount}>{money(order.totalMinor)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card title="Low stock" action={<Link href="/admin/inventory?lowStock=true" className={styles.viewAll}>View all</Link>}>
-          {!lowStock.ok ? (
-            <p className={styles.muted}>Stock levels could not be loaded.</p>
-          ) : lowStock.data.items.length === 0 ? (
-            <p className={styles.muted}>Every item is above its low-stock level.</p>
-          ) : (
-            <ul className={styles.list}>
-              {lowStock.data.items.map((item) => (
-                <li key={item.variantId} className={styles.row}>
-                  <span>
-                    <Link href={`/admin/inventory/${item.variantId}`} className={styles.link}>
-                      {item.productName}
-                    </Link>
-                    {item.optionValue ? <span className={styles.rowMeta}> · {item.optionValue}</span> : null}
-                  </span>
-                  <span className={styles.low}>
-                    {item.stockOnHand === 0 ? "Out of stock" : `Only ${item.stockOnHand} left`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
     </div>
+  );
+}
+
+function ViewAll({ href, what }: { href: string; what: string }) {
+  return (
+    <Link href={href} className={styles.viewAll}>
+      View All<span className="visually-hidden"> {what}</span> <ArrowRightIcon width={14} height={14} />
+    </Link>
   );
 }
