@@ -6,9 +6,7 @@ import { analyticsSummarySchema, productCardListSchema, reviewListSchema } from 
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { TEST_MEDIA_DIR, buildTestApp, db, resetDatabase } from "../../test/helpers";
-import { detectImageType } from "../modules/catalogue/image-storage";
 import { DEMO_ORDERS, DEMO_PRODUCTS } from "./demo-data";
-import { renderPlaceholderPng } from "./placeholder-image";
 import { seedDemo, wipeStore } from "./seed-demo";
 
 const MEDIA_DIR = path.join(os.tmpdir(), "commercehub-demo-seed-test");
@@ -23,17 +21,6 @@ const options = () => ({
   timeZone: "Africa/Lagos",
   admin: { name: "Store Admin", email: "admin@commercehub.test", password: ADMIN_PASSWORD },
   customerPassword: CUSTOMER_PASSWORD,
-});
-
-describe("placeholder images", () => {
-  it("are valid PNG files the upload pipeline accepts", () => {
-    const png = renderPlaceholderPng({ size: 64, background: [240, 232, 220], accent: [38, 46, 52], shape: "ring" });
-
-    expect(detectImageType(png)).toEqual({ mime: "image/png", extension: "png" });
-    expect(png.subarray(12, 16).toString("latin1")).toBe("IHDR");
-    expect(png.readUInt32BE(16)).toBe(64); // width
-    expect(png.subarray(-8, -4).toString("latin1")).toBe("IEND");
-  });
 });
 
 describe("demo seed", () => {

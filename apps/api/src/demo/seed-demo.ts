@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { pino } from "pino";
 import { buildApp } from "../app";
 import type { PrismaClient } from "../lib/prisma";
@@ -8,7 +9,6 @@ import type { CartOwner } from "../modules/cart/cart.service";
 import { hashPassword } from "../modules/identity/password";
 import { createSimulatedProvider } from "../modules/payments/simulated.provider";
 import { DEMO_CATEGORIES, DEMO_CUSTOMERS, DEMO_ORDERS, DEMO_PRODUCTS, DEMO_REVIEWS, type DemoOrder } from "./demo-data";
-import { renderPlaceholderPng } from "./placeholder-image";
 
 export interface DemoSeedOptions {
   db: PrismaClient;
@@ -28,6 +28,9 @@ export interface DemoSeedResult {
   orders: number;
   reviews: number;
 }
+
+/** The licensed product photographs; sources are listed in ATTRIBUTION.md. */
+const PHOTOS_DIR = fileURLToPath(new URL("./photos/", import.meta.url));
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -165,7 +168,7 @@ export async function seedDemo(options: DemoSeedOptions): Promise<DemoSeedResult
       admin.id,
     );
     for (const image of product.images) {
-      await services.products.addImage(created.id, { bytes: renderPlaceholderPng(image) }, image.alt);
+      await services.products.addImage(created.id, { bytes: await readFile(path.join(PHOTOS_DIR, image.file)) }, image.alt);
     }
 
     const createdAt = new Date(catalogueStart + index * HOUR);
