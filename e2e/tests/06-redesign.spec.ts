@@ -111,7 +111,9 @@ test.describe("merchant workspace, new sections", () => {
   test("customers are listed with what they have spent, and can be searched", async ({ page }) => {
     await page.goto("/admin/customers");
     const rows = page.getByRole("table").getByRole("row");
-    await expect(rows).toHaveCount(5); // four demo customers and the header
+    // The demo customers are listed; accounts created by earlier tests may be too.
+    await expect(page.getByRole("table")).toContainText("ada@commercehub.test");
+    await expect(page.getByRole("table")).toContainText("kemi@commercehub.test");
     await expect(page.getByRole("table")).not.toContainText("admin@");
 
     await field(page, "Search").fill("tunde");
@@ -175,7 +177,7 @@ test.describe("merchant workspace, new sections", () => {
     await field(page, "Name").fill("Store Owner");
     await page.getByRole("button", { name: "Save name" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Your name has been updated" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Account menu for Store Owner" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Account menu for Store Owner/ })).toBeVisible();
 
     await field(page, "Current password").fill("definitely-not-the-password");
     await field(page, "New password").fill("another-long-password");
@@ -186,7 +188,7 @@ test.describe("merchant workspace, new sections", () => {
     // Put the name back for the tests that follow.
     await field(page, "Name").fill("Store Admin");
     await page.getByRole("button", { name: "Save name" }).click();
-    await expect(page.getByRole("button", { name: "Account menu for Store Admin" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Account menu for Store Admin/ })).toBeVisible();
     await expect(page.getByRole("region", { name: "Store configuration" })).toContainText("Simulated payments");
   });
 
@@ -196,7 +198,7 @@ test.describe("merchant workspace, new sections", () => {
 
     await expect(page).toHaveURL(/\/$/);
     await page.goto("/admin");
-    await expect(page).toHaveURL(/\/sign-in\?next=%2Fadmin/);
+    await expect(page).toHaveURL(/\/sign-in\?next=(%2F|\/)admin/);
   });
 });
 

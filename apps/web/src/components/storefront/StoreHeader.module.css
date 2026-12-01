@@ -9,7 +9,7 @@
   position: absolute;
   left: var(--space-4);
   top: -100px;
-  z-index: 20;
+  z-index: 30;
   padding: var(--space-2) var(--space-4);
   background: var(--color-brand);
   color: var(--color-text-on-brand);

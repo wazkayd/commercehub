@@ -52,11 +52,11 @@ interface AdminSidebarProps {
 export function AdminSidebar({ ordersWaiting = 0 }: AdminSidebarProps) {
   const pathname = usePathname();
 
-  const renderItem = ({ href, label, icon: ItemIcon, alsoActiveFor = [] }: NavItem) => {
+  const renderItem = ({ href, label, icon: ItemIcon, alsoActiveFor = [] }: NavItem, className?: string) => {
     const active = [href, ...alsoActiveFor].some((candidate) => isActivePath(pathname, candidate));
     const badge = href === "/admin/orders" && ordersWaiting > 0 ? ordersWaiting : null;
     return (
-      <li key={href}>
+      <li key={href} className={className}>
         <Link href={href} className={`${styles.link} ${active ? styles.active : ""}`} aria-current={active ? "page" : undefined}>
           <ItemIcon />
           <span>{label}</span>
@@ -81,9 +81,9 @@ export function AdminSidebar({ ordersWaiting = 0 }: AdminSidebarProps) {
       </div>
       <nav aria-label="Merchant workspace">
         <ul className={styles.list}>
-          {NAV_ITEMS.map(renderItem)}
-          <li className={styles.divider} role="separator" />
-          {renderItem(SETTINGS)}
+          {NAV_ITEMS.map((item) => renderItem(item))}
+          {/* Set apart by a rule drawn in CSS, so the list contains only list items. */}
+          {renderItem(SETTINGS, styles.apart)}
         </ul>
       </nav>
     </aside>

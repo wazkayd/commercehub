@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { StoreFooter } from "@/components/storefront/StoreFooter";
-import { StoreHeader } from "@/components/storefront/StoreHeader";
+import { SkipLink, StoreHeader } from "@/components/storefront/StoreHeader";
 import { VisitBeacon } from "@/components/storefront/VisitBeacon";
 import { WishlistProvider } from "@/components/storefront/WishlistProvider";
 import { fetchCategories } from "@/lib/server/storefront";
@@ -14,6 +14,7 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
       <VisitBeacon />
       <WishlistProvider>
         <div className={styles.page}>
+          <SkipLink />
           {/* The header shows at once; its Categories menu fills in when the catalogue answers. */}
           <Suspense fallback={<StoreHeader />}>
             <HeaderWithCategories />

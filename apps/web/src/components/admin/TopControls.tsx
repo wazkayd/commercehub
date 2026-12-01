@@ -18,7 +18,8 @@ function Disclosure({
   button,
   children,
 }: {
-  label: string;
+  /** Only for a button with no visible text. A button with text is named by that text. */
+  label?: string;
   buttonClassName: string | undefined;
   button: ReactNode;
   children: (close: () => void) => ReactNode;
@@ -110,15 +111,17 @@ function initials(name: string): string {
 export function UserMenu({ name, signOut }: { name: string; signOut: ReactNode }) {
   return (
     <Disclosure
-      label={`Account menu for ${name}`}
       buttonClassName={styles.userButton}
       button={
         <>
+          {/* The button's name starts with what it does and includes the text that is visible on it. */}
+          <span className="visually-hidden">Account menu for </span>
           <span className={styles.avatar} aria-hidden="true">
             {initials(name)}
           </span>
           <span className={styles.userText}>
             <span className={styles.userName}>{name}</span>
+            <span className="visually-hidden">, </span>
             <span className={styles.userRole}>Store Admin</span>
           </span>
           <ChevronDownIcon width={16} height={16} />

@@ -2,7 +2,7 @@ import type { Cart } from "@commercehub/contracts";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { CartProvider } from "../cart/CartProvider";
-import { StoreHeader } from "./StoreHeader";
+import { SkipLink, StoreHeader } from "./StoreHeader";
 
 function cartWith(itemCount: number): Cart {
   return { items: [], itemCount, subtotalMinor: 0, currency: "NGN", needsReview: false };
@@ -49,7 +49,7 @@ describe("StoreHeader", () => {
   });
 
   it("provides a skip link to the main content", () => {
-    renderHeader();
+    render(<SkipLink />);
 
     expect(screen.getByRole("link", { name: "Skip to main content" })).toHaveAttribute("href", "#main");
   });

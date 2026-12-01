@@ -8,13 +8,23 @@ import { AnnouncementBar } from "./AnnouncementBar";
 import styles from "./StoreHeader.module.css";
 import { StoreNav, StoreNavForCurrentPage } from "./StoreNav";
 
+/**
+ * The first focusable element on every storefront page. It is rendered by the layout, outside
+ * the header: the header is replaced once its Categories menu has loaded, and a link inside
+ * it would lose keyboard focus at that moment.
+ */
+export function SkipLink() {
+  return (
+    <a href="#main" className={styles.skipLink}>
+      Skip to main content
+    </a>
+  );
+}
+
 /** `categories` fill the Categories menu; without them that menu is simply left out. */
 export function StoreHeader({ categories = [] }: { categories?: StorefrontCategory[] }) {
   return (
     <header className={styles.header}>
-      <a href="#main" className={styles.skipLink}>
-        Skip to main content
-      </a>
       <AnnouncementBar />
       <div className={styles.inner}>
         <div className={styles.bar}>
