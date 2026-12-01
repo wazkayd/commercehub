@@ -3,6 +3,7 @@
 import { wishlistIdsSchema, wishlistStatusSchema } from "@commercehub/contracts";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiRequestError, apiRequest } from "@/lib/api-client";
+import { AUTH_CHANGED_EVENT } from "../cart/CartProvider";
 
 type WishlistStatus = "loading" | "signed-out" | "ready";
 
@@ -55,8 +56,18 @@ export function WishlistProvider({ children, initialIds }: WishlistProviderProps
   }, []);
 
   useEffect(() => {
-    if (initialIds === undefined) void reload();
+    if (initialIds !== undefined) return;
+    // Loading the visitor's saved products from the server is the external sync this effect exists for.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void reload();
   }, [reload, initialIds]);
+
+  // Signing in or out changes whose wishlist this is.
+  useEffect(() => {
+    const onAuthChanged = () => void reload();
+    window.addEventListener(AUTH_CHANGED_EVENT, onAuthChanged);
+    return () => window.removeEventListener(AUTH_CHANGED_EVENT, onAuthChanged);
+  }, [reload]);
 
   const toggle = useCallback<WishlistContextValue["toggle"]>(
     async (productId) => {
@@ -87,7 +98,7 @@ export function WishlistProvider({ children, initialIds }: WishlistProviderProps
         throw error;
       }
     },
-    [ids],
+    [ids, reload],
   );
 
   const value = useMemo<WishlistContextValue>(
