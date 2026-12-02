@@ -15,7 +15,7 @@ import { cartCookieConfig, cartOwner, clearCartCookie, createCartRouter, readGue
 import { createCartService, type CartService } from "./modules/cart/cart.service";
 import { createCatalogueAdminRouter } from "./modules/catalogue/catalogue.admin.routes";
 import { createCategoryService, type CategoryService } from "./modules/catalogue/category.service";
-import { createLocalDiskStorage, type ImageStorage } from "./modules/catalogue/image-storage";
+import { createDatabaseStorage, createLocalDiskStorage, type ImageStorage } from "./modules/catalogue/image-storage";
 import { createProductService, type ProductService } from "./modules/catalogue/product.service";
 import { createStorefrontRouter } from "./modules/catalogue/storefront.routes";
 import { createStorefrontService } from "./modules/catalogue/storefront.service";
@@ -49,6 +49,7 @@ export interface AppDependencies {
     | "SESSION_TTL_DAYS"
     | "TRUST_PROXY"
     | "STORE_CURRENCY"
+    | "MEDIA_STORAGE"
     | "MEDIA_STORAGE_DIR"
     | "MEDIA_BASE_URL"
     | "WEB_BASE_URL"
@@ -124,19 +125,30 @@ export function buildApp(deps: AppDependencies): { app: Express; orders: OrderSe
     });
   app.use("/health", createHealthRouter({ pingDatabase }));
 
-  // Product images. Served from local disk for now; with object storage this route goes away
-  // and MEDIA_BASE_URL points at the bucket or CDN instead.
-  app.use(
-    "/media",
-    express.static(path.resolve(env.MEDIA_STORAGE_DIR), {
-      index: false,
-      dotfiles: "deny",
-      fallthrough: false,
-      // Filenames are random and never reused, so browsers may cache them indefinitely.
-      immutable: true,
-      maxAge: "365d",
-    }),
-  );
+  // Product images. Filenames are random and never reused, so browsers and any CDN in front
+  // may cache them indefinitely. With object storage this route would go away and
+  // MEDIA_BASE_URL would point at the bucket instead.
+  const databaseStorage = env.MEDIA_STORAGE === "database" ? createDatabaseStorage(db) : null;
+  if (databaseStorage) {
+    app.get("/media/*key", async (req, res, next) => {
+      const { key } = req.params as { key: string[] };
+      const image = await databaseStorage.get(key.join("/"));
+      if (!image) return next();
+      res.set({ "Content-Type": image.contentType, "Cache-Control": "public, max-age=31536000, immutable" });
+      res.end(image.bytes);
+    });
+  } else {
+    app.use(
+      "/media",
+      express.static(path.resolve(env.MEDIA_STORAGE_DIR), {
+        index: false,
+        dotfiles: "deny",
+        fallthrough: false,
+        immutable: true,
+        maxAge: "365d",
+      }),
+    );
+  }
 
   // No real key configured: use the stand-in provider. Configuration forbids that in production.
   const paymentProvider =
@@ -190,7 +202,7 @@ export function buildApp(deps: AppDependencies): { app: Express; orders: OrderSe
       },
     }),
   );
-  const storage = deps.imageStorage ?? createLocalDiskStorage(env.MEDIA_STORAGE_DIR);
+  const storage = deps.imageStorage ?? databaseStorage ?? createLocalDiskStorage(env.MEDIA_STORAGE_DIR);
   const categories = createCategoryService(db);
   const products = createProductService(db, {
     currency: env.STORE_CURRENCY,

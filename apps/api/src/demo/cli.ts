@@ -8,6 +8,8 @@ import { seedDemo, wipeStore } from "./seed-demo";
  * Demo data commands.
  *
  *   tsx src/demo/cli.ts seed                    Fill an EMPTY store with demo data.
+ *   tsx src/demo/cli.ts seed --if-empty         The same, but do nothing if the store has data.
+ *                                               Safe to run on every deployment.
  *   tsx src/demo/cli.ts reset --confirm-wipe    DELETE everything, then fill with demo data.
  *
  * `reset` is destructive by design (it is how a public demo is returned to a known state),
@@ -20,6 +22,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   STORE_CURRENCY: z.string().default("NGN"),
   STORE_TIME_ZONE: z.string().default("Africa/Lagos"),
+  MEDIA_STORAGE: z.enum(["disk", "database"]).default("disk"),
   MEDIA_STORAGE_DIR: z.string().default("./storage/media"),
   ALLOW_DEMO_RESET: z.string().optional(),
   SEED_ADMIN_NAME: z.string().default("Store Admin"),
@@ -31,7 +34,7 @@ const envSchema = z.object({
 async function main(): Promise<void> {
   const [command, ...flags] = process.argv.slice(2);
   if (command !== "seed" && command !== "reset") {
-    throw new Error('Usage: demo <seed|reset> [--confirm-wipe]\n  seed   fill an empty store\n  reset  delete everything, then seed (needs --confirm-wipe)');
+    throw new Error('Usage: demo <seed|reset> [--if-empty] [--confirm-wipe]\n  seed   fill an empty store (--if-empty: do nothing if it has data)\n  reset  delete everything, then seed (needs --confirm-wipe)');
   }
 
   const parsed = envSchema.safeParse(process.env);
@@ -56,8 +59,13 @@ async function main(): Promise<void> {
       await wipeStore(db, env.MEDIA_STORAGE_DIR);
       console.error("Store wiped.");
     }
+    if (command === "seed" && flags.includes("--if-empty") && ((await db.product.count()) > 0 || (await db.order.count()) > 0)) {
+      console.error("The store already has data; demo data was not added.");
+      return;
+    }
     const result = await seedDemo({
       db,
+      mediaStorage: env.MEDIA_STORAGE,
       mediaDir: env.MEDIA_STORAGE_DIR,
       currency: env.STORE_CURRENCY,
       timeZone: env.STORE_TIME_ZONE,

@@ -3,7 +3,7 @@
 A single-merchant e-commerce platform: a customer storefront, a merchant workspace and a REST API.
 It is a portfolio project. Products are fictional and payments run in provider test mode only.
 
-**Status:** All product capabilities are built and covered by unit, integration and end-to-end tests, with demo data and a reset. The storefront and merchant workspace follow the project's design mockup. Not done yet: deployment, page caching and image resizing, which depend on the hosting choice.
+**Status:** All product capabilities are built and covered by unit, integration and end-to-end tests, with demo data and a reset. The storefront and merchant workspace follow the project's design mockup. It can be deployed on free hosting by following [DEPLOYMENT.md](DEPLOYMENT.md). Not done yet: page caching and image resizing.
 
 ## Stack
 
@@ -50,6 +50,10 @@ Check the API:
 
 - `GET http://localhost:4000/health/live` reports that the process is up.
 - `GET http://localhost:4000/health/ready` reports whether the database is reachable (200 or 503).
+
+## Deploy it
+
+[DEPLOYMENT.md](DEPLOYMENT.md) walks through a free public deployment: the web app on Vercel, the API on Render (from `render.yaml`) and PostgreSQL on Neon. Product images are kept on local disk by default; `MEDIA_STORAGE=database` keeps them in PostgreSQL instead, for hosts whose disk does not survive a restart. When the API is not answering (a free API sleeps when idle), the site says so and loads by itself once it is up.
 
 ## Scripts
 

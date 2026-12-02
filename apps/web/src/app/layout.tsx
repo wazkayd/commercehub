@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Source_Serif_4 } from "next/font/google";
+import { ServiceWake } from "@/components/ServiceWake";
 import "./globals.css";
 
 const inter = Inter({
@@ -25,7 +26,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} ${displaySerif.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <ServiceWake />
+      </body>
     </html>
   );
 }

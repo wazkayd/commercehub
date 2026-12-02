@@ -35,6 +35,11 @@ const envSchema = z
       }
     }, "STORE_TIME_ZONE must be an IANA time zone such as Africa/Lagos")
     .default("Africa/Lagos"),
+  /**
+   * Where uploaded product images are kept. `disk` writes to MEDIA_STORAGE_DIR; `database`
+   * keeps them in PostgreSQL, for hosts whose disk does not survive a restart.
+   */
+  MEDIA_STORAGE: z.enum(["disk", "database"]).default("disk"),
   /** Directory where uploaded product images are written (local-disk storage). */
   MEDIA_STORAGE_DIR: z.string().min(1).default("./storage/media"),
   /** Prefix that turns a stored image key into a browser URL. A path on the web origin, or a CDN URL. */
