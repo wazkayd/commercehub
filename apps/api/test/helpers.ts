@@ -15,6 +15,21 @@ export const db = createPrismaClient(testDatabaseUrl());
 /** Uploaded test images go to a throwaway directory, never the development media folder. */
 export const TEST_MEDIA_DIR = path.join(os.tmpdir(), "commercehub-test-media");
 
+/** The settings test apps run with. Spread and override to test another configuration. */
+export const TEST_ENV: AppDependencies["env"] = {
+  CORS_ORIGINS: [ALLOWED_ORIGIN],
+  NODE_ENV: "test",
+  SESSION_TTL_DAYS: 7,
+  TRUST_PROXY: 0,
+  STORE_CURRENCY: "NGN",
+  MEDIA_STORAGE: "disk",
+  MEDIA_STORAGE_DIR: TEST_MEDIA_DIR,
+  MEDIA_BASE_URL: "/api/media",
+  WEB_BASE_URL: "http://localhost:3000",
+  STORE_TIME_ZONE: "Africa/Lagos",
+  PAYSTACK_SECRET_KEY: undefined,
+};
+
 export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
   return buildTestServices(overrides).app;
 }
@@ -22,18 +37,7 @@ export function buildTestApp(overrides: Partial<AppDependencies> = {}) {
 /** As `buildTestApp`, plus the services background jobs use (for example the expiry sweep). */
 export function buildTestServices(overrides: Partial<AppDependencies> = {}) {
   return buildApp({
-    env: {
-      CORS_ORIGINS: [ALLOWED_ORIGIN],
-      NODE_ENV: "test",
-      SESSION_TTL_DAYS: 7,
-      TRUST_PROXY: 0,
-      STORE_CURRENCY: "NGN",
-      MEDIA_STORAGE_DIR: TEST_MEDIA_DIR,
-      MEDIA_BASE_URL: "/api/media",
-      WEB_BASE_URL: "http://localhost:3000",
-      STORE_TIME_ZONE: "Africa/Lagos",
-      PAYSTACK_SECRET_KEY: undefined,
-    },
+    env: TEST_ENV,
     logger: pino({ level: "silent" }),
     db,
     // Generous by default so unrelated tests are never throttled.
@@ -44,7 +48,7 @@ export function buildTestServices(overrides: Partial<AppDependencies> = {}) {
 
 export async function resetDatabase(): Promise<void> {
   await db.$executeRawUnsafe(
-    'TRUNCATE TABLE "visits", "discount_codes", "reviews", "wishlist_items", "payment_events", "order_status_history", "payments", "order_items", "orders", "cart_items", "carts", "inventory_movements", "product_images", "product_variants", "products", "categories", "sessions", "users" CASCADE',
+    'TRUNCATE TABLE "media_objects", "visits", "discount_codes", "reviews", "wishlist_items", "payment_events", "order_status_history", "payments", "order_items", "orders", "cart_items", "carts", "inventory_movements", "product_images", "product_variants", "products", "categories", "sessions", "users" CASCADE',
   );
 }
 

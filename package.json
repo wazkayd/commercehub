@@ -25,7 +25,7 @@
     "db:deploy": "npm run db:deploy --workspace @commercehub/api",
     "db:generate": "npm run db:generate --workspace @commercehub/api",
     "db:seed": "npm run db:seed --workspace @commercehub/api",
-    "demo:seed": "npm run demo:seed --workspace @commercehub/api",
+    "demo:seed": "npm run demo:seed --workspace @commercehub/api --",
     "demo:reset": "npm run demo:reset --workspace @commercehub/api --",
     "e2e": "npm run e2e --workspace @commercehub/e2e --"
   },

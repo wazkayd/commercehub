@@ -9,7 +9,7 @@ import {
 } from "@commercehub/contracts";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { TEST_MEDIA_DIR, buildTestApp, createUser, db, resetDatabase, signedInAdmin } from "../../../test/helpers";
+import { TEST_ENV, TEST_MEDIA_DIR, buildTestApp, createUser, db, resetDatabase, signedInAdmin } from "../../../test/helpers";
 
 type Agent = Awaited<ReturnType<typeof signedInAdmin>>["agent"];
 
@@ -677,6 +677,29 @@ describe("product images", () => {
     expect(response.status).toBeGreaterThanOrEqual(400);
     expect(stored).toHaveLength(1);
     expect(deleted).toEqual(stored);
+  });
+
+  it("can keep images in the database instead, for hosts without a durable disk", async () => {
+    const env = { ...TEST_ENV, MEDIA_STORAGE: "database" as const };
+    const { agent, app } = await signedInAdmin(buildTestApp({ env }));
+    const product = await createProduct(agent, (await createCategory(agent)).id);
+
+    const image = (await upload(agent, product.id, PNG)).body.image as { id: string; url: string };
+    const path = image.url.replace(/^\/api/, "");
+
+    const served = await request(app).get(path);
+    expect(served.status).toBe(200);
+    expect(served.headers["content-type"]).toBe("image/png");
+    expect(served.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
+    expect(served.headers["x-content-type-options"]).toBe("nosniff");
+    expect(Buffer.compare(served.body as Buffer, PNG)).toBe(0);
+    expect(await db.mediaObject.count()).toBe(1);
+
+    expect((await request(app).get("/media/products/nothing-here.png")).status).toBe(404);
+
+    await agent.delete(`/admin/products/${product.id}/images/${image.id}`).expect(204);
+    expect((await request(app).get(path)).status).toBe(404);
+    expect(await db.mediaObject.count()).toBe(0);
   });
 
   it("does not serve directory listings or files outside the media folder", async () => {

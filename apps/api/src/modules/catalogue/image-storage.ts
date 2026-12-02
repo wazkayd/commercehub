@@ -1,10 +1,12 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import type { PrismaClient } from "../../lib/prisma";
 
 /**
  * Where product image files live. The rest of the code only sees keys such as
- * `products/<productId>/<uuid>.webp`, so local disk can be swapped for object storage
- * (S3, Cloudflare R2) by adding another implementation of this interface.
+ * `products/<productId>/<uuid>.webp`. Two implementations exist: local disk, and the
+ * database for hosts whose disk is wiped on every restart. Object storage (S3, Cloudflare R2)
+ * would be a third.
  */
 export interface ImageStorage {
   put(key: string, bytes: Buffer): Promise<void>;
@@ -30,6 +32,39 @@ export function createLocalDiskStorage(rootDir: string): ImageStorage {
     },
     async delete(key) {
       await rm(resolveKey(key), { force: true });
+    },
+  };
+}
+
+const CONTENT_TYPES: Record<string, DetectedImage["mime"]> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
+
+export interface StoredImage {
+  bytes: Uint8Array;
+  contentType: string;
+}
+
+export interface DatabaseImageStorage extends ImageStorage {
+  /** The file, or null when there is none under that key. */
+  get(key: string): Promise<StoredImage | null>;
+}
+
+/**
+ * Keeps image files in the `media_objects` table. Suited to a small catalogue on a host with
+ * no durable disk: one fewer service to run, at the cost of image bytes passing through the API.
+ */
+export function createDatabaseStorage(db: PrismaClient): DatabaseImageStorage {
+  return {
+    async put(key, bytes) {
+      const contentType = CONTENT_TYPES[key.slice(key.lastIndexOf(".") + 1)];
+      if (!contentType) throw new Error("Invalid storage key");
+      const data = { bytes: new Uint8Array(bytes), contentType };
+      await db.mediaObject.upsert({ where: { key }, create: { key, ...data }, update: data });
+    },
+    async delete(key) {
+      await db.mediaObject.deleteMany({ where: { key } });
+    },
+    async get(key) {
+      return db.mediaObject.findUnique({ where: { key }, select: { bytes: true, contentType: true } });
     },
   };
 }

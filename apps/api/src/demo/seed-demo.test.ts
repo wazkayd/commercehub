@@ -5,7 +5,7 @@ import { rm } from "node:fs/promises";
 import { analyticsSummarySchema, productCardListSchema, reviewListSchema } from "@commercehub/contracts";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { TEST_MEDIA_DIR, buildTestApp, db, resetDatabase } from "../../test/helpers";
+import { TEST_ENV, TEST_MEDIA_DIR, buildTestApp, db, resetDatabase } from "../../test/helpers";
 import { DEMO_ORDERS, DEMO_PRODUCTS } from "./demo-data";
 import { seedDemo, wipeStore } from "./seed-demo";
 
@@ -165,4 +165,20 @@ describe("demo seed", () => {
     expect(await db.user.count()).toBe(0);
     expect(existsSync(path.join(MEDIA_DIR, "products"))).toBe(false);
   });
+
+  it("can put the photographs in the database, as a host without a durable disk needs", async () => {
+    await seedDemo({ ...options(), mediaStorage: "database" });
+
+    expect(await db.mediaObject.count()).toBe(await db.productImage.count());
+    expect(existsSync(path.join(MEDIA_DIR, "products"))).toBe(false);
+
+    const app = buildTestApp({ env: { ...TEST_ENV, MEDIA_STORAGE: "database" } });
+    const { storageKey } = await db.productImage.findFirstOrThrow();
+    const served = await request(app).get(`/media/${storageKey}`);
+    expect(served.status).toBe(200);
+    expect(served.headers["content-type"]).toBe("image/jpeg");
+
+    await wipeStore(db, MEDIA_DIR);
+    expect(await db.mediaObject.count()).toBe(0);
+  }, 120_000);
 });

@@ -12,6 +12,8 @@ import { DEMO_CATEGORIES, DEMO_CUSTOMERS, DEMO_DISCOUNTS, DEMO_ORDERS, DEMO_PROD
 
 export interface DemoSeedOptions {
   db: PrismaClient;
+  /** Where the product photographs go. Defaults to local disk, under `mediaDir`. */
+  mediaStorage?: "disk" | "database";
   mediaDir: string;
   currency: string;
   timeZone: string;
@@ -36,6 +38,7 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
 const TABLES = [
+  "media_objects",
   "visits",
   "discount_codes",
   "reviews",
@@ -91,6 +94,7 @@ export async function seedDemo(options: DemoSeedOptions): Promise<DemoSeedResult
       TRUST_PROXY: 0,
       STORE_CURRENCY: options.currency,
       STORE_TIME_ZONE: options.timeZone,
+      MEDIA_STORAGE: options.mediaStorage ?? "disk",
       MEDIA_STORAGE_DIR: options.mediaDir,
       MEDIA_BASE_URL: "/api/media",
       WEB_BASE_URL: "http://localhost:3000",
