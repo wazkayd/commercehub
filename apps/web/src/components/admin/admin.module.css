@@ -10,7 +10,16 @@
 }
 
 .title {
-  font-size: var(--text-xl);
+  font-size: 1.6rem;
+}
+
+.headerEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin-left: auto;
 }
 
 .backLink {
@@ -22,6 +31,21 @@
 
 .backLink:hover {
   color: var(--color-brand);
+}
+
+.secondaryLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius-sm);
+  color: var(--color-brand);
+  font-weight: 650;
+}
+
+.secondaryLink:hover {
+  background: var(--color-brand-soft);
 }
 
 .buttonLink {

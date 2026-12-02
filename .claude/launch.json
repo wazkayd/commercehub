@@ -4,14 +4,39 @@
     {
       "name": "web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev:web"],
+      "runtimeArgs": [
+        "run",
+        "dev:web"
+      ],
       "port": 3000
     },
     {
       "name": "api",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev:api"],
+      "runtimeArgs": [
+        "run",
+        "dev:api"
+      ],
       "port": 4000
+    },
+    {
+      "name": "design-api",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        ".claude/design-preview.mjs",
+        "api",
+        "--reset"
+      ],
+      "port": 4200
+    },
+    {
+      "name": "design-web",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        ".claude/design-preview.mjs",
+        "web"
+      ],
+      "port": 3300
     }
   ]
 }

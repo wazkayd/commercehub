@@ -24,6 +24,13 @@ export function createEngagementRouter(engagement: EngagementService): Router {
     res.json({ items: await engagement.wishlist(getAuth(req).user.id) });
   });
 
+  // Before "/wishlist/:productId", so "ids" is not read as a product id. Open to everyone:
+  // a visitor who is not signed in simply has nothing saved.
+  router.get("/wishlist/ids", async (req, res) => {
+    const user = req.auth?.user;
+    res.json({ signedIn: Boolean(user), productIds: user ? await engagement.savedIds(user.id) : [] });
+  });
+
   router.get("/wishlist/:productId", requireAuth, async (req, res) => {
     res.json({ saved: await engagement.isSaved(getAuth(req).user.id, uuidParam(req, "productId")) });
   });

@@ -30,17 +30,22 @@ export const storefrontCategoryListSchema = z.object({ items: z.array(storefront
 // Product listing
 // ---------------------------------------------------------------------------
 
-export const productSortSchema = z.enum(["newest", "price_asc", "price_desc", "name"]);
+export const productSortSchema = z.enum(["newest", "bestselling", "price_asc", "price_desc", "name"]);
 export type ProductSort = z.infer<typeof productSortSchema>;
 
 export const PRODUCT_SORT_LABEL: Record<ProductSort, string> = {
   newest: "Newest",
+  bestselling: "Best selling",
   price_asc: "Price: low to high",
   price_desc: "Price: high to low",
   name: "Name: A to Z",
 };
 
 export const STOREFRONT_PAGE_SIZE = 12;
+/** A product counts as new for this many days after it is added. */
+export const NEW_PRODUCT_DAYS = 21;
+/** How many of the best-selling products carry the "Bestseller" badge. */
+export const BESTSELLER_BADGE_COUNT = 4;
 
 /** Query-string booleans: only the literal "true" switches a filter on. */
 const flag = z
@@ -78,6 +83,8 @@ export const productCardSchema = z.object({
   slug: z.string(),
   name: z.string(),
   categoryName: z.string(),
+  /** First paragraph of the description, shortened for the card. */
+  summary: z.string(),
   image: z.object({ url: z.string(), altText: z.string() }).nullable(),
   /** Lowest price among the versions on sale. */
   priceMinor: z.number().int(),
@@ -88,6 +95,15 @@ export const productCardSchema = z.object({
   currency: z.string(),
   inStock: z.boolean(),
   rating: ratingSummarySchema.nullable(),
+  /** Added within the last NEW_PRODUCT_DAYS days. */
+  isNew: z.boolean(),
+  /** Among the store's best-selling products, by units in paid orders. */
+  isBestseller: z.boolean(),
+  /**
+   * Set when the product has exactly one version and it is in stock, so the card can add it
+   * to the cart directly. Otherwise the customer chooses a version on the product page.
+   */
+  quickAddVariantId: z.uuid().nullable(),
 });
 export type ProductCard = z.infer<typeof productCardSchema>;
 

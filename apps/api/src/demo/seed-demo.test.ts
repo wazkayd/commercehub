@@ -6,9 +6,7 @@ import { analyticsSummarySchema, productCardListSchema, reviewListSchema } from 
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { TEST_MEDIA_DIR, buildTestApp, db, resetDatabase } from "../../test/helpers";
-import { detectImageType } from "../modules/catalogue/image-storage";
 import { DEMO_ORDERS, DEMO_PRODUCTS } from "./demo-data";
-import { renderPlaceholderPng } from "./placeholder-image";
 import { seedDemo, wipeStore } from "./seed-demo";
 
 const MEDIA_DIR = path.join(os.tmpdir(), "commercehub-demo-seed-test");
@@ -23,17 +21,6 @@ const options = () => ({
   timeZone: "Africa/Lagos",
   admin: { name: "Store Admin", email: "admin@commercehub.test", password: ADMIN_PASSWORD },
   customerPassword: CUSTOMER_PASSWORD,
-});
-
-describe("placeholder images", () => {
-  it("are valid PNG files the upload pipeline accepts", () => {
-    const png = renderPlaceholderPng({ size: 64, background: [240, 232, 220], accent: [38, 46, 52], shape: "ring" });
-
-    expect(detectImageType(png)).toEqual({ mime: "image/png", extension: "png" });
-    expect(png.subarray(12, 16).toString("latin1")).toBe("IHDR");
-    expect(png.readUInt32BE(16)).toBe(64); // width
-    expect(png.subarray(-8, -4).toString("latin1")).toBe("IEND");
-  });
 });
 
 describe("demo seed", () => {
@@ -57,6 +44,31 @@ describe("demo seed", () => {
     expect(list.items.every((item) => item.image !== null)).toBe(true);
     expect(await db.product.count()).toBe(DEMO_PRODUCTS.length);
     expect(existsSync(path.join(MEDIA_DIR, "products"))).toBe(true);
+  });
+
+  it("gives cards a summary, badges and a quick-add version, and ranks best sellers by paid units", async () => {
+    const list = productCardListSchema.parse(
+      (await request(buildTestApp()).get("/products").query({ pageSize: 48, sort: "bestselling" })).body,
+    );
+    const card = (slug: string) => list.items.find((item) => item.slug === slug)!;
+
+    // Six mugs were paid for across three orders; nothing else sold as many units.
+    expect(list.items[0]!.slug).toBe("stone-mug-set");
+    expect(list.items.filter((item) => item.isBestseller)).toHaveLength(4);
+    expect(list.items.slice(0, 4).every((item) => item.isBestseller)).toBe(true);
+
+    expect(card("transit-canvas-tote").isNew).toBe(true);
+    expect(card("nova-wireless-headphones").isNew).toBe(false);
+
+    expect(card("nova-wireless-headphones").summary).toBe(
+      "Over-ear wireless headphones with active noise cancellation and a 40-hour battery.",
+    );
+    expect(list.items.every((item) => item.summary.length > 0 && !item.summary.includes(String.fromCharCode(10)))).toBe(true);
+
+    // One version in stock can be added from the card; a choice of versions or no stock cannot.
+    expect(card("luma-desk-lamp").quickAddVariantId).not.toBeNull();
+    expect(card("nova-wireless-headphones").quickAddVariantId).toBeNull();
+    expect(card("transit-canvas-tote").quickAddVariantId).toBeNull();
   });
 
   it("leaves stock equal to the inventory ledger for every item", async () => {
@@ -109,6 +121,11 @@ describe("demo seed", () => {
     expect(summary.current.paidOrders).toBeGreaterThanOrEqual(13);
     expect(summary.current.revenueMinor).toBeGreaterThan(0);
     expect(summary.current.checkoutCompletion).toBeLessThan(1); // the declined and abandoned checkouts
+    // An earlier month to compare with, and visits to divide by.
+    expect(summary.previous.revenueMinor).toBeGreaterThan(0);
+    expect(summary.current.visits).toBeGreaterThan(summary.current.paidOrders);
+    expect(summary.current.conversion).toBeGreaterThan(0);
+    expect(summary.current.conversion).toBeLessThan(0.2);
     expect(summary.attention).toMatchObject({ toProcess: 2, toShip: 2, refundsDue: 1 });
     expect(summary.attention.lowStock).toBeGreaterThanOrEqual(2);
     expect(summary.topProducts.length).toBeGreaterThan(0);

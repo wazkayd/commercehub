@@ -33,7 +33,16 @@ export function Stars({ value, size = "medium" }: StarsProps) {
 }
 
 /** "★★★★☆ 4.2 (18)" with the same information in words for screen readers. */
-export function RatingLine({ rating, size = "medium" }: { rating: RatingSummary; size?: "small" | "medium" }) {
+export function RatingLine({
+  rating,
+  size = "medium",
+  verbose = false,
+}: {
+  rating: RatingSummary;
+  size?: "small" | "medium";
+  /** Writes "(18 reviews)" instead of "(18)", where there is room. */
+  verbose?: boolean;
+}) {
   const reviews = rating.count === 1 ? "1 review" : `${rating.count} reviews`;
   return (
     <span className={`${styles.line} ${size === "small" ? styles.lineSmall : ""}`}>
@@ -43,7 +52,7 @@ export function RatingLine({ rating, size = "medium" }: { rating: RatingSummary;
       </span>
       <span aria-hidden="true">
         <span className={styles.average}>{rating.average.toFixed(1)}</span>{" "}
-        <span className={styles.count}>({rating.count})</span>
+        <span className={styles.count}>({verbose ? reviews : rating.count})</span>
       </span>
     </span>
   );

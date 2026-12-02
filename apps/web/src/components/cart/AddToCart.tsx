@@ -3,8 +3,9 @@
 import type { StorefrontVariant } from "@commercehub/contracts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ApiRequestError } from "@/lib/api-client";
+import { CartIcon } from "../icons";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { useCart } from "./CartProvider";
@@ -15,13 +16,15 @@ interface AddToCartProps {
   variant: StorefrontVariant;
   /** For accessible names and the confirmation message: "Nova Headphones, Black". */
   itemLabel: string;
+  /** Shown beside the add button, e.g. the wishlist heart. */
+  aside?: ReactNode;
 }
 
 /**
  * Quantity picker and add button for one variant. The parent remounts this component
  * (with a `key`) when the selected variant changes, which resets quantity and messages.
  */
-export function AddToCart({ variant, itemLabel }: AddToCartProps) {
+export function AddToCart({ variant, itemLabel, aside }: AddToCartProps) {
   const { cart, addItem } = useCart();
   const router = useRouter();
   const [quantity, setQuantity] = useState(1);
@@ -63,28 +66,48 @@ export function AddToCart({ variant, itemLabel }: AddToCartProps) {
 
   if (soldOut) {
     return (
-      <Button disabled fullWidth>
-        Out of stock
-      </Button>
+      <div className={styles.row}>
+        <Button disabled className={styles.add}>
+          Out of stock
+        </Button>
+        {aside}
+      </div>
     );
   }
 
   return (
     <div className={styles.wrap}>
       {remaining === 0 ? (
-        <p className={styles.note}>
-          You have the most you can order of this item in your cart. <Link href="/cart">View cart</Link> or{" "}
-          <Link href="/checkout">go to checkout</Link>.
-        </p>
+        <>
+          <p className={styles.note}>
+            You have the most you can order of this item in your cart. <Link href="/cart">View cart</Link> or{" "}
+            <Link href="/checkout">go to checkout</Link>.
+          </p>
+          {aside}
+        </>
       ) : (
         <>
-          <div className={styles.row}>
+          <div className={styles.quantity}>
+            <span className={styles.label} aria-hidden="true">
+              Quantity
+            </span>
             <QuantityStepper value={shownQuantity} max={remaining} onChange={setQuantity} itemLabel={itemLabel} disabled={pending !== null} />
-            <Button onClick={() => void handleAdd("add")} pending={pending === "add"} disabled={pending !== null} className={styles.add}>
+          </div>
+          <div className={styles.row}>
+            <Button onClick={() => void handleAdd("add")} pending={pending === "add"} disabled={pending !== null} className={`${styles.add} ${styles.title}`}>
+              {pending === "add" ? null : <CartIcon width={18} height={18} />}
               Add to cart
             </Button>
+            {aside}
           </div>
-          <Button variant="secondary" onClick={() => void handleAdd("buy")} pending={pending === "buy"} disabled={pending !== null} fullWidth>
+          <Button
+            variant="secondary"
+            onClick={() => void handleAdd("buy")}
+            pending={pending === "buy"}
+            disabled={pending !== null}
+            fullWidth
+            className={styles.title}
+          >
             Buy now
           </Button>
         </>

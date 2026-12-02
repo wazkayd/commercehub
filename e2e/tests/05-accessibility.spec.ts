@@ -3,7 +3,7 @@ import { addShownProductToCart, expectNoAccessibilityViolations, signIn } from "
 
 test.describe("accessibility (automated WCAG 2.1 A and AA checks)", () => {
   const publicPages: Array<[string, string, string]> = [
-    ["home", "/", "Everyday essentials, elevated"],
+    ["home", "/", "Everyday Essentials, Elevated"],
     ["shop", "/shop", "Shop all products"],
     ["filtered shop", "/shop?category=audio&sale=true", "Audio"],
     ["empty search", "/shop?q=zzzznotaproduct", "Results for “zzzznotaproduct”"],
@@ -48,7 +48,12 @@ test.describe("accessibility (automated WCAG 2.1 A and AA checks)", () => {
   });
 
   const adminPages: Array<[string, string, string | RegExp]> = [
-    ["overview", "/admin", "Overview"],
+    ["dashboard", "/admin", "Dashboard"],
+    ["customers", "/admin/customers", "Customers"],
+    ["marketing", "/admin/marketing", "Marketing"],
+    ["analytics", "/admin/analytics", "Analytics"],
+    ["reports", "/admin/reports", "Reports"],
+    ["settings", "/admin/settings", "Settings"],
     ["orders", "/admin/orders", "Orders"],
     ["products", "/admin/products", "Products"],
     ["new product", "/admin/products/new", "Add product"],
@@ -85,10 +90,10 @@ test.describe("accessibility (automated WCAG 2.1 A and AA checks)", () => {
     await page.goto("/products/nova-wireless-headphones");
     await page.getByRole("radio", { name: "Midnight Black" }).focus();
     await page.keyboard.press("ArrowRight");
-    await expect(page.getByRole("radio", { name: "Silver" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Pearl White" })).toBeChecked();
 
     await page.getByRole("button", { name: "Add to cart" }).focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("status").filter({ hasText: "to your cart" })).toContainText("Silver");
+    await expect(page.getByRole("status").filter({ hasText: "to your cart" })).toContainText("Pearl White");
   });
 });

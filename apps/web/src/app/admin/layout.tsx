@@ -1,9 +1,11 @@
+import { attentionSchema } from "@commercehub/contracts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import { serverApiGet } from "@/lib/server/api";
 import { PanelSkeleton, StatePanel } from "@/components/ui/StatePanel";
 import { getAdminSession } from "@/lib/server/session";
 import styles from "./layout.module.css";
@@ -76,9 +78,13 @@ async function AdminGate({ children }: { children: ReactNode }) {
     );
   }
 
+  // The count beside "Orders". If it cannot be loaded the badge is simply left out.
+  const attention = await serverApiGet("/admin/attention", attentionSchema);
+  const ordersWaiting = attention.ok ? attention.data.toProcess + attention.data.toShip : 0;
+
   return (
     <div className={styles.shell}>
-      <AdminSidebar userName={session.user.name} signOut={<SignOutButton variant="text" />} />
+      <AdminSidebar ordersWaiting={ordersWaiting} />
       <main id="main" className={styles.main}>
         {children}
       </main>

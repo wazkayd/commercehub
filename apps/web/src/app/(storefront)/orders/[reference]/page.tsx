@@ -156,6 +156,12 @@ async function OrderDetails({ params, searchParams }: OrderPageProps) {
               <dt>Subtotal</dt>
               <dd>{formatMoney(order.subtotalMinor, order.currency)}</dd>
             </div>
+{order.discountMinor > 0 ? (
+              <div className={styles.row}>
+                <dt>Discount{order.discountCode ? ` (${order.discountCode})` : ""}</dt>
+                <dd>−{formatMoney(order.discountMinor, order.currency)}</dd>
+              </div>
+            ) : null}
             <div className={styles.row}>
               <dt>{delivery.label}</dt>
               <dd>{order.deliveryMinor === 0 ? "Free" : formatMoney(order.deliveryMinor, order.currency)}</dd>

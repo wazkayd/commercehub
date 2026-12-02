@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CartProvider } from "../cart/CartProvider";
 import { ProductView } from "./ProductView";
+import { WishlistProvider } from "./WishlistProvider";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -31,7 +32,9 @@ const fetchMock = vi.fn<typeof fetch>();
 function renderView(view: StorefrontProduct = product) {
   return render(
     <CartProvider initialCart={emptyCart}>
-      <ProductView product={view} />
+      <WishlistProvider initialIds="signed-out">
+        <ProductView product={view} />
+      </WishlistProvider>
     </CartProvider>,
   );
 }
@@ -45,7 +48,7 @@ function signedOut(): Response {
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
-  // The wishlist button asks on mount whether the product is saved; by default nobody is signed in.
+  // Anything the page asks the server for is refused unless a test says otherwise.
   fetchMock.mockImplementation(async () => signedOut());
 });
 
@@ -123,10 +126,53 @@ describe("ProductView", () => {
     expect(screen.getByRole("group", { name: "Quantity of Nova Wireless Headphones" })).toBeInTheDocument();
   });
 
-  it("renders the description as separate paragraphs", () => {
+  it("shows the first paragraph as the summary and the rest as the description", () => {
     renderView();
 
     expect(screen.getByText("Immersive sound.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Description" })).toBeInTheDocument();
     expect(screen.getByText("Forty-hour battery.")).toBeInTheDocument();
+  });
+
+  it("lists lines that start with a dash as key features, not as description text", () => {
+    renderView({ ...product, description: "Immersive sound.\n\n- Noise cancelling\n- 40 hours of battery" });
+
+    expect(screen.getByRole("heading", { name: "Key Features" })).toBeInTheDocument();
+    expect(screen.getByText("Noise cancelling")).toBeInTheDocument();
+    expect(screen.getByText("40 hours of battery")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Description" })).not.toBeInTheDocument();
+  });
+
+  it("shows the photograph that matches the chosen colour", async () => {
+    const image = (n: number, altText: string) => ({ id: `0193a5b0-7c1e-7000-8000-0000000000f${n}`, url: `/media/${n}.jpg`, altText });
+    renderView({ ...product, images: [image(1, "Red headphones"), image(2, "Black headphones"), image(3, "Silver headphones")] });
+
+    // Opens on Black, the first colour in stock, so its photograph is the one shown.
+    expect(screen.getByRole("img", { name: "Black headphones" })).toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole("radio", { name: "Silver" }));
+
+    expect(screen.getByRole("img", { name: "Silver headphones" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Black headphones" })).not.toBeInTheDocument();
+  });
+
+  it("falls back to text buttons when a version is not a colour it can draw", () => {
+    renderView({
+      ...product,
+      optionName: "Size",
+      variants: product.variants.map((variant, index) => ({ ...variant, optionValue: `${40 + index * 2} mm` })),
+    });
+
+    expect(screen.getByRole("radio", { name: "42 mm" })).toBeChecked();
+  });
+
+  it("states delivery costs from the same rates checkout charges", () => {
+    renderView();
+
+    const delivery = screen.getByRole("region", { name: /Delivery & Returns/ });
+    expect(delivery).toHaveTextContent("Standard delivery");
+    expect(delivery).toHaveTextContent("₦2,500");
+    expect(delivery).toHaveTextContent("Free over ₦100,000");
+    expect(delivery).toHaveTextContent("₦5,000");
   });
 });

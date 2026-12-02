@@ -1,4 +1,5 @@
 import {
+  applyDiscountRequestSchema,
   checkoutRequestSchema,
   simulatedOutcomeRequestSchema,
   verifyPaymentRequestSchema,
@@ -21,6 +22,11 @@ export function createOrderRouter(orders: OrderService, ownerOf: (req: Request) 
   router.post("/checkout", async (req, res) => {
     const input = parseBody(checkoutRequestSchema, req);
     res.status(201).json(await orders.placeOrder(ownerOf(req), input));
+  });
+
+  router.post("/checkout/discount", async (req, res) => {
+    const { code } = parseBody(applyDiscountRequestSchema, req);
+    res.json(await orders.previewDiscount(ownerOf(req), code));
   });
 
   router.get("/orders/:reference", async (req, res) => {

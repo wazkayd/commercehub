@@ -27,7 +27,11 @@ import { createAdminRouter, createAuthRouter } from "./modules/identity/identity
 import { createIdentityService } from "./modules/identity/identity.service";
 import { sessionCookieConfig } from "./modules/identity/session-cookie";
 import { createSessionService } from "./modules/identity/session.service";
+import { rateLimit } from "express-rate-limit";
 import { createAnalyticsService } from "./modules/analytics/analytics.service";
+import { createDiscountService } from "./modules/marketing/discount.service";
+import { createMerchantAdminRouter } from "./modules/merchant/merchant.routes";
+import { createMerchantService } from "./modules/merchant/merchant.service";
 import { createInventoryService, type InventoryService } from "./modules/inventory/inventory.service";
 import { createFulfilmentAdminRouter, createOrderHistoryRouter } from "./modules/orders/fulfilment.routes";
 import { createFulfilmentService, type FulfilmentService } from "./modules/orders/fulfilment.service";
@@ -140,7 +144,10 @@ export function buildApp(deps: AppDependencies): { app: Express; orders: OrderSe
     (env.PAYSTACK_SECRET_KEY
       ? createPaystackProvider(env.PAYSTACK_SECRET_KEY)
       : createSimulatedProvider({ webBaseUrl: env.WEB_BASE_URL, signingSecret: randomBytes(32).toString("hex") }));
+  const discounts = createDiscountService(db, { currency: env.STORE_CURRENCY, now: deps.now });
+  const credentialLimiter = createCredentialLimiter(deps.credentialRateLimit ?? DEFAULT_CREDENTIAL_RATE_LIMIT);
   const orders = createOrderService(db, {
+    discounts,
     currency: env.STORE_CURRENCY,
     provider: paymentProvider,
     callbackUrl: `${env.WEB_BASE_URL}/checkout/complete`,
@@ -171,7 +178,7 @@ export function buildApp(deps: AppDependencies): { app: Express; orders: OrderSe
       identity,
       sessions,
       cookie,
-      credentialLimiter: createCredentialLimiter(deps.credentialRateLimit ?? DEFAULT_CREDENTIAL_RATE_LIMIT),
+      credentialLimiter,
       // Signing in adopts whatever the visitor put in their cart beforehand.
       onSignedIn: async (req, res, userId) => {
         const guestToken = readGuestCartToken(req, cartCookie);
@@ -191,15 +198,36 @@ export function buildApp(deps: AppDependencies): { app: Express; orders: OrderSe
     storage,
   });
   const fulfilment = createFulfilmentService(db, { now: deps.now });
-  const inventory = createInventoryService(db);
+  const inventory = createInventoryService(db, { mediaBaseUrl: env.MEDIA_BASE_URL });
+  const visitLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 30,
+    standardHeaders: false,
+    legacyHeaders: false,
+    // Over the limit: answer as usual, but do not count the visit.
+    handler: (_req, res) => void res.status(204).end(),
+  });
+  const merchant = createMerchantService(db, {
+    currency: env.STORE_CURRENCY,
+    timeZone: env.STORE_TIME_ZONE,
+    paymentMode: paymentProvider.name === "paystack" ? "paystack_test" : "simulated",
+  });
   const analytics = createAnalyticsService(db, { currency: env.STORE_CURRENCY, timeZone: env.STORE_TIME_ZONE, now: deps.now });
   app.use(
     "/admin",
     createAdminRouter([
       createCatalogueAdminRouter({ categories, products }),
       createFulfilmentAdminRouter(fulfilment, inventory, analytics),
+      createMerchantAdminRouter({ merchant, discounts, currency: env.STORE_CURRENCY, credentialLimiter }),
     ]),
   );
+
+  // One request per browser session, sent by the storefront. Limited per address so the
+  // visit count cannot be inflated cheaply; anything over the limit is simply not counted.
+  app.post("/visits", visitLimiter, async (_req, res) => {
+    await analytics.recordVisit();
+    res.status(204).end();
+  });
 
   const storefront = createStorefrontService(db, { currency: env.STORE_CURRENCY, mediaBaseUrl: env.MEDIA_BASE_URL });
   // Before the storefront router, so "/products/:slug/reviews" is matched here.

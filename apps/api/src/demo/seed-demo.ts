@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { pino } from "pino";
 import { buildApp } from "../app";
 import type { PrismaClient } from "../lib/prisma";
 import type { CartOwner } from "../modules/cart/cart.service";
 import { hashPassword } from "../modules/identity/password";
 import { createSimulatedProvider } from "../modules/payments/simulated.provider";
-import { DEMO_CATEGORIES, DEMO_CUSTOMERS, DEMO_ORDERS, DEMO_PRODUCTS, DEMO_REVIEWS, type DemoOrder } from "./demo-data";
-import { renderPlaceholderPng } from "./placeholder-image";
+import { DEMO_CATEGORIES, DEMO_CUSTOMERS, DEMO_DISCOUNTS, DEMO_ORDERS, DEMO_PRODUCTS, DEMO_REVIEWS, type DemoOrder } from "./demo-data";
 
 export interface DemoSeedOptions {
   db: PrismaClient;
@@ -29,10 +29,15 @@ export interface DemoSeedResult {
   reviews: number;
 }
 
+/** The licensed product photographs; sources are listed in ATTRIBUTION.md. */
+const PHOTOS_DIR = fileURLToPath(new URL("./photos/", import.meta.url));
+
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
 const TABLES = [
+  "visits",
+  "discount_codes",
   "reviews",
   "wishlist_items",
   "payment_events",
@@ -113,7 +118,9 @@ export async function seedDemo(options: DemoSeedOptions): Promise<DemoSeedResult
   const customerHash = await hashPassword(options.customerPassword);
   const customers: Array<{ id: string }> = [];
   for (const customer of DEMO_CUSTOMERS) {
-    customers.push(await db.user.create({ data: { email: customer.email, name: customer.name, passwordHash: customerHash } }));
+    // Accounts are older than the oldest demo order, as a real customer history would be.
+    const createdAt = new Date(realNow.getTime() - (70 + customers.length * 3) * DAY);
+    customers.push(await db.user.create({ data: { email: customer.email, name: customer.name, passwordHash: customerHash, createdAt } }));
   }
 
   // ---- Catalogue ------------------------------------------------------------
@@ -142,7 +149,7 @@ export async function seedDemo(options: DemoSeedOptions): Promise<DemoSeedResult
   }
 
   // Products are created a little apart in time so "newest first" has a stable, sensible order.
-  const catalogueStart = realNow.getTime() - 35 * DAY;
+  const catalogueStart = realNow.getTime() - 60 * DAY;
   for (const [index, product] of DEMO_PRODUCTS.entries()) {
     const categoryId = categoryIds.get(product.category);
     if (!categoryId) throw new Error(`Demo product "${product.name}" names an unknown category "${product.category}"`);
@@ -165,16 +172,38 @@ export async function seedDemo(options: DemoSeedOptions): Promise<DemoSeedResult
       admin.id,
     );
     for (const image of product.images) {
-      await services.products.addImage(created.id, { bytes: renderPlaceholderPng(image) }, image.alt);
+      await services.products.addImage(created.id, { bytes: await readFile(path.join(PHOTOS_DIR, image.file)) }, image.alt);
     }
 
-    const createdAt = new Date(catalogueStart + index * HOUR);
+    const createdAt = product.addedDaysAgo
+      ? new Date(realNow.getTime() - product.addedDaysAgo * DAY - 12 * HOUR)
+      : new Date(catalogueStart + index * HOUR);
     await db.product.update({ where: { id: created.id }, data: { createdAt } });
     await db.inventoryMovement.updateMany({ where: { variant: { productId: created.id } }, data: { createdAt } });
   }
 
   const variants = await db.productVariant.findMany({ select: { id: true, sku: true } });
   const variantBySku = new Map(variants.map((variant) => [variant.sku, variant.id]));
+
+  // ---- Discount codes -------------------------------------------------------
+
+  for (const discount of DEMO_DISCOUNTS) {
+    await db.discountCode.create({
+      data: {
+        code: discount.code,
+        description: discount.description,
+        type: discount.type,
+        value: discount.type === "FIXED" ? discount.value * 100 : discount.value,
+        minSubtotalMinor: (discount.minSubtotal ?? 0) * 100,
+        usageLimit: discount.usageLimit ?? null,
+        // Codes that start in the past are dated from before the oldest demo order.
+        startsAt: discount.startsInDays === undefined ? null : new Date(realNow.getTime() + discount.startsInDays * DAY),
+        endsAt: discount.endsInDays === undefined ? null : new Date(realNow.getTime() + discount.endsInDays * DAY),
+        isActive: !discount.paused,
+        createdAt: new Date(realNow.getTime() - 60 * DAY),
+      },
+    });
+  }
 
   // ---- Orders ---------------------------------------------------------------
 
@@ -210,6 +239,7 @@ export async function seedDemo(options: DemoSeedOptions): Promise<DemoSeedResult
       city: contact.city,
       state: contact.state,
       deliveryMethod: plan.delivery ?? "STANDARD",
+      discountCode: plan.discount ?? null,
     });
     tick(); // placed
     const paymentReference = new URL(paymentUrl).searchParams.get("reference")!;
@@ -265,6 +295,22 @@ export async function seedDemo(options: DemoSeedOptions): Promise<DemoSeedResult
     await placeDemoOrder(plan);
   }
   clock = realNow;
+
+  // ---- Visits ---------------------------------------------------------------
+
+  // Sixty days of storefront visits, so the conversion rate has a denominator. The daily
+  // count follows a fixed pattern (busier at weekends), not chance, so every seed is alike.
+  const visits: Array<{ createdAt: Date }> = [];
+  for (let daysAgo = 59; daysAgo >= 0; daysAgo -= 1) {
+    const day = new Date(startOfUtcDay(realNow) - daysAgo * DAY);
+    const weekend = day.getUTCDay() === 0 || day.getUTCDay() === 6;
+    const count = 14 + ((daysAgo * 7) % 9) + (weekend ? 8 : 0) + (daysAgo < 30 ? 4 : 0);
+    for (let visit = 0; visit < count; visit += 1) {
+      const at = new Date(day.getTime() + 7 * HOUR + Math.floor((visit * 15 * HOUR) / count));
+      if (at.getTime() <= realNow.getTime()) visits.push({ createdAt: at });
+    }
+  }
+  await db.visit.createMany({ data: visits });
 
   // ---- Reviews --------------------------------------------------------------
 

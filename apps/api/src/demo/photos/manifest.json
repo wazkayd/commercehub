@@ -1,0 +1,294 @@
+{
+  "licenceUrl": "https://www.pexels.com/license/",
+  "retrieved": "2026-12-01",
+  "photos": [
+    {
+      "file": "apps/api/src/demo/photos/headphones-black.jpg",
+      "source": "Pexels",
+      "photoId": 7772548,
+      "photographer": "Caleb Oquendo",
+      "sourceUrl": "https://www.pexels.com/photo/black-headphones-on-white-surface-7772548/",
+      "licence": "Pexels License",
+      "modifications": "Resized, then cropped to a square around the product"
+    },
+    {
+      "file": "apps/api/src/demo/photos/headphones-white.jpg",
+      "source": "Pexels",
+      "photoId": 3394666,
+      "photographer": "Sound On",
+      "sourceUrl": "https://www.pexels.com/photo/white-cordless-headphone-3394666/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/earbuds-case.jpg",
+      "source": "Pexels",
+      "photoId": 10958687,
+      "photographer": "anurag upadhyay",
+      "sourceUrl": "https://www.pexels.com/photo/wireless-earbuds-on-gray-surface-10958687/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/earbuds-open.jpg",
+      "source": "Pexels",
+      "photoId": 7247777,
+      "photographer": "George Sistonen",
+      "sourceUrl": "https://www.pexels.com/photo/a-close-up-shot-of-black-earbuds-7247777/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/speaker-black.jpg",
+      "source": "Pexels",
+      "photoId": 14017572,
+      "photographer": "Akshay Shende",
+      "sourceUrl": "https://www.pexels.com/photo/controls-on-speaker-14017572/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/keyboard-moss.jpg",
+      "source": "Pexels",
+      "photoId": 12561283,
+      "photographer": "An Tran",
+      "sourceUrl": "https://www.pexels.com/photo/black-computer-keyboard-on-wooden-table-12561283/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/keyboard-cream.jpg",
+      "source": "Pexels",
+      "photoId": 15372897,
+      "photographer": "Pew Nguyen",
+      "sourceUrl": "https://www.pexels.com/photo/a-close-up-shot-of-a-keyboard-on-a-computer-desk-15372897/",
+      "licence": "Pexels License",
+      "modifications": "Cropped to a square around the keyboard"
+    },
+    {
+      "file": "apps/api/src/demo/photos/smartwatch.jpg",
+      "source": "Pexels",
+      "photoId": 13007642,
+      "photographer": "pratik prasad",
+      "sourceUrl": "https://www.pexels.com/photo/a-close-up-shot-of-a-smartwatch-13007642/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/desk-lamp.jpg",
+      "source": "Pexels",
+      "photoId": 7439756,
+      "photographer": "cottonbro studio",
+      "sourceUrl": "https://www.pexels.com/photo/black-and-silver-table-lamps-on-white-table-7439756/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/table-lamp-yellow.jpg",
+      "source": "Pexels",
+      "photoId": 28461166,
+      "photographer": "AEN Studio",
+      "sourceUrl": "https://www.pexels.com/photo/modern-yellow-desk-lamp-in-minimalist-workspace-28461166/",
+      "licence": "Pexels License",
+      "modifications": "Resized, then cropped to a square around the product"
+    },
+    {
+      "file": "apps/api/src/demo/photos/floor-lamp-column.jpg",
+      "source": "Pexels",
+      "photoId": 6078545,
+      "photographer": "Max Vakhtbovych",
+      "sourceUrl": "https://www.pexels.com/photo/comfortable-armchair-and-lamp-near-white-wall-6078545/",
+      "licence": "Pexels License",
+      "modifications": "Resized, then cropped to a square around the product"
+    },
+    {
+      "file": "apps/api/src/demo/photos/floor-lamp-brass.jpg",
+      "source": "Pexels",
+      "photoId": 8082674,
+      "photographer": "Max Vakhtbovych",
+      "sourceUrl": "https://www.pexels.com/photo/lamps-in-room-8082674/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/mugs-white.jpg",
+      "source": "Pexels",
+      "photoId": 6312177,
+      "photographer": "KATRIN BOLOVTSOVA",
+      "sourceUrl": "https://www.pexels.com/photo/plain-white-mugs-on-a-white-surface-6312177/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/cups-stoneware.jpg",
+      "source": "Pexels",
+      "photoId": 28509629,
+      "photographer": "Kevyn Costa",
+      "sourceUrl": "https://www.pexels.com/photo/rustic-ceramic-cups-on-wooden-table-28509629/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/kettle.jpg",
+      "source": "Pexels",
+      "photoId": 17837368,
+      "photographer": "Mathias Reding",
+      "sourceUrl": "https://www.pexels.com/photo/metal-pot-on-wooden-counter-17837368/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/vases-terra.jpg",
+      "source": "Pexels",
+      "photoId": 12859529,
+      "photographer": "Sena Aykut",
+      "sourceUrl": "https://www.pexels.com/photo/still-life-photo-with-vases-12859529/",
+      "licence": "Pexels License",
+      "modifications": "Resized, then cropped to a square around the product"
+    },
+    {
+      "file": "apps/api/src/demo/photos/vases-pastel.jpg",
+      "source": "Pexels",
+      "photoId": 27180805,
+      "photographer": "Ionela Mat",
+      "sourceUrl": "https://www.pexels.com/photo/ceramics-home-decor-27180805/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/candle-cedar.jpg",
+      "source": "Pexels",
+      "photoId": 11145797,
+      "photographer": "Andrzej Gdula",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-shot-of-a-scented-candle-11145797/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/candles-amber.jpg",
+      "source": "Pexels",
+      "photoId": 7004676,
+      "photographer": "Vie Studio",
+      "sourceUrl": "https://www.pexels.com/photo/candles-in-glass-containers-7004676/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/cushion-linen.jpg",
+      "source": "Pexels",
+      "photoId": 6312042,
+      "photographer": "KATRIN BOLOVTSOVA",
+      "sourceUrl": "https://www.pexels.com/photo/throw-pillow-on-a-brown-leather-chair-6312042/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/backpack-berry.jpg",
+      "source": "Pexels",
+      "photoId": 8266907,
+      "photographer": "Erik Mclean",
+      "sourceUrl": "https://www.pexels.com/photo/a-backpack-beside-tree-logs-8266907/",
+      "licence": "Pexels License",
+      "modifications": "Resized, then cropped to a square around the product"
+    },
+    {
+      "file": "apps/api/src/demo/photos/wallet.jpg",
+      "source": "Pexels",
+      "photoId": 37326694,
+      "photographer": "Gül Işık",
+      "sourceUrl": "https://www.pexels.com/photo/minimalist-orange-leather-wallet-on-beige-background-37326694/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/sunglasses.jpg",
+      "source": "Pexels",
+      "photoId": 5465834,
+      "photographer": "Geovane Souza",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-shot-of-sunglasses-5465834/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/sneakers-white.jpg",
+      "source": "Pexels",
+      "photoId": 6705219,
+      "photographer": "Montage Art Media",
+      "sourceUrl": "https://www.pexels.com/photo/white-sneaker-shoes-in-close-up-photography-6705219/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/tote-black.jpg",
+      "source": "Pexels",
+      "photoId": 1214212,
+      "photographer": "Stephanie Ho",
+      "sourceUrl": "https://www.pexels.com/photo/black-tote-bag-1214212/",
+      "licence": "Pexels License",
+      "modifications": "Resized, then cropped to a square around the product"
+    },
+    {
+      "file": "apps/api/src/demo/photos/tote-natural.jpg",
+      "source": "Pexels",
+      "photoId": 3551355,
+      "photographer": "bach hanzo",
+      "sourceUrl": "https://www.pexels.com/photo/two-white-ceramic-mugs-and-a-white-bag-on-wooden-table-3551355/",
+      "licence": "Pexels License",
+      "modifications": "Resized, then cropped to a square around the product"
+    },
+    {
+      "file": "apps/api/src/demo/photos/bottle-steel.jpg",
+      "source": "Pexels",
+      "photoId": 7879967,
+      "photographer": "Tima Miroshnichenko",
+      "sourceUrl": "https://www.pexels.com/photo/fresh-lemon-fruit-beside-a-stainless-jug-7879967/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/api/src/demo/photos/watch-analog.jpg",
+      "source": "Pexels",
+      "photoId": 8364554,
+      "photographer": "Wallace Chuck",
+      "sourceUrl": "https://www.pexels.com/photo/black-leather-strap-gold-round-analog-watch-8364554/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/web/public/images/hero-living-room.jpg",
+      "source": "Pexels",
+      "photoId": 6480707,
+      "photographer": "Leah Newhouse",
+      "sourceUrl": "https://www.pexels.com/photo/white-and-brown-sofa-chair-near-white-window-curtain-6480707/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1920 px wide"
+    },
+    {
+      "file": "apps/web/public/images/hero-cushion.jpg",
+      "source": "Pexels",
+      "photoId": 6312042,
+      "photographer": "KATRIN BOLOVTSOVA",
+      "sourceUrl": "https://www.pexels.com/photo/throw-pillow-on-a-brown-leather-chair-6312042/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/web/public/images/hero-vases.jpg",
+      "source": "Pexels",
+      "photoId": 27180805,
+      "photographer": "Ionela Mat",
+      "sourceUrl": "https://www.pexels.com/photo/ceramics-home-decor-27180805/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    },
+    {
+      "file": "apps/web/public/images/hero-tote.jpg",
+      "source": "Pexels",
+      "photoId": 3551355,
+      "photographer": "bach hanzo",
+      "sourceUrl": "https://www.pexels.com/photo/two-white-ceramic-mugs-and-a-white-bag-on-wooden-table-3551355/",
+      "licence": "Pexels License",
+      "modifications": "Resized to 1200 px wide"
+    }
+  ]
+}

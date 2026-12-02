@@ -264,7 +264,14 @@ model Order {
   currency       String         @db.Char(3)
   subtotalMinor  Int            @map("subtotal_minor")
   deliveryMinor  Int            @map("delivery_minor")
+  /// Amount taken off by a discount code. CHECK (discount_minor >= 0 AND discount_minor < subtotal_minor).
+  discountMinor  Int            @default(0) @map("discount_minor")
+  /// total = subtotal - discount + delivery, enforced by a CHECK constraint.
   totalMinor     Int            @map("total_minor")
+  /// The code as the customer typed it, kept even if the code is later deleted.
+  discountCode   String?        @map("discount_code")
+  discountCodeId String?        @map("discount_code_id") @db.Uuid
+  discount       DiscountCode?  @relation(fields: [discountCodeId], references: [id], onDelete: SetNull)
   deliveryMethod DeliveryMethod @map("delivery_method")
   shippingName   String         @map("shipping_name")
   shippingPhone  String         @map("shipping_phone")
@@ -391,4 +398,47 @@ model Review {
   @@unique([productId, userId])
   @@index([productId, createdAt])
   @@map("reviews")
+}
+
+/// One storefront visit: a browser session's first page view. It records when, and nothing
+/// about who: no address, cookie, account or device detail is stored.
+model Visit {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("visits")
+}
+
+enum DiscountType {
+  /// `value` is a whole percentage of the order subtotal, 1 to 90.
+  PERCENT
+  /// `value` is an amount in minor units.
+  FIXED
+}
+
+/// A code customers enter at checkout. CHECK constraints in the migration SQL keep the
+/// value positive, percentages at 90 or below, and the usage count within its limit.
+model DiscountCode {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  /// Stored in upper case; matching ignores case.
+  code             String       @unique
+  description      String?
+  type             DiscountType
+  value            Int
+  /// The order subtotal must reach this for the code to apply.
+  minSubtotalMinor Int          @default(0) @map("min_subtotal_minor")
+  startsAt         DateTime?    @map("starts_at") @db.Timestamptz(3)
+  endsAt           DateTime?    @map("ends_at") @db.Timestamptz(3)
+  /// Null means unlimited.
+  usageLimit       Int?         @map("usage_limit")
+  /// Orders currently holding a use: placed and not abandoned.
+  timesUsed        Int          @default(0) @map("times_used")
+  isActive         Boolean      @default(true) @map("is_active")
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  orders Order[]
+
+  @@map("discount_codes")
 }

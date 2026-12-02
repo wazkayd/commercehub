@@ -42,6 +42,10 @@ export function createFulfilmentAdminRouter(
 ): Router {
   const router = Router();
 
+  router.get("/attention", async (_req, res) => {
+    res.json(await analytics.attention());
+  });
+
   router.get("/analytics/summary", async (req, res) => {
     const { days } = parseQuery(analyticsQuerySchema, req);
     res.json(await analytics.summary(days));

@@ -5,13 +5,14 @@ test.describe("browsing the store", () => {
   test("the home page leads into the catalogue", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { level: 1, name: "Everyday essentials, elevated" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "New arrivals" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Nova Wireless Headphones" }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Everyday Essentials, Elevated" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "New Arrivals" })).toBeVisible();
+    // The best seller leads the featured products.
+    await expect(page.getByRole("link", { name: "Stone Mug Set" }).first()).toBeVisible();
     // A draft product never reaches the storefront.
     await expect(visibleText(page, "Ember Scented Candle")).toHaveCount(0);
 
-    await page.getByRole("link", { name: "Shop collection" }).click();
+    await page.getByRole("link", { name: "Shop Collection" }).click();
     await expect(page).toHaveURL(/\/shop$/);
     await expect(page.getByRole("heading", { level: 1, name: "Shop all products" })).toBeVisible();
   });
@@ -23,7 +24,7 @@ test.describe("browsing the store", () => {
 
     await expect(page).toHaveURL(/\/shop\?q=lamp/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Results for “lamp”");
-    await expect(page.getByRole("status")).toHaveText("2 products");
+    await expect(page.getByRole("status")).toHaveText("3 products");
     await expect(page.getByRole("link", { name: "Luma Desk Lamp" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Halo Floor Lamp" })).toBeVisible();
   });
@@ -31,23 +32,23 @@ test.describe("browsing the store", () => {
   test("filters narrow the list, show as removable chips, and survive a reload", async ({ page }) => {
     await page.goto("/shop");
     await page.getByRole("navigation", { name: "Categories" }).getByRole("link", { name: /Audio/ }).click();
-    await expect(page.getByRole("status")).toHaveText("2 products");
+    await expect(page.getByRole("status")).toHaveText("3 products");
 
     await field(page, "On sale").check();
     await page.getByRole("button", { name: "Apply filters" }).click();
 
     await expect(page).toHaveURL(/category=audio/);
     await expect(page).toHaveURL(/sale=true/);
-    await expect(page.getByRole("status")).toHaveText("1 product");
+    await expect(page.getByRole("status")).toHaveText("2 products");
     const chips = page.getByRole("list", { name: "Active filters" });
     await expect(chips.getByRole("link", { name: /Audio/ })).toBeVisible();
 
     await page.reload();
-    await expect(page.getByRole("status")).toHaveText("1 product");
+    await expect(page.getByRole("status")).toHaveText("2 products");
     await expect(field(page, "On sale")).toBeChecked();
 
     await chips.getByRole("link", { name: /On sale/ }).click();
-    await expect(page.getByRole("status")).toHaveText("2 products");
+    await expect(page.getByRole("status")).toHaveText("3 products");
   });
 
   test("sorting by price puts the cheapest product first", async ({ page }) => {
@@ -56,7 +57,7 @@ test.describe("browsing the store", () => {
 
     await expect(page).toHaveURL(/sort=price_asc/);
     const first = page.getByRole("article").first();
-    await expect(first.getByRole("link")).toHaveText("Atlas Card Wallet");
+    await expect(first.getByRole("heading")).toHaveText("Everyday Mug Pair");
   });
 
   test("a search with no matches explains itself and offers a way out", async ({ page }) => {
@@ -76,9 +77,14 @@ test.describe("browsing the store", () => {
     await expect(visibleText(page, "SKU: NOVA-BLK")).toBeVisible();
     await expect(visibleText(page, "₦89,000.00").first()).toBeVisible();
 
-    await page.getByRole("radio", { name: "Sand" }).check();
-    await expect(visibleText(page, "SKU: NOVA-SND")).toBeVisible();
-    await expect(visibleText(page, "₦92,000.00")).toBeVisible();
+    // Choosing the other colour changes the version and the photograph.
+    await expect(page.getByRole("img", { name: "Black over-ear wireless headphones on a white surface" })).toBeVisible();
+    await page.getByRole("radio", { name: "Pearl White" }).check();
+    await expect(visibleText(page, "SKU: NOVA-WHT")).toBeVisible();
+    await expect(page.getByRole("img", { name: "White wireless headphones on a white background" })).toBeVisible();
+
+    await expect(page.getByRole("heading", { name: "Key Features" })).toBeVisible();
+    await expect(page.getByRole("region", { name: /Delivery & Returns/ })).toContainText("Free over ₦100,000");
 
     const reviews = page.getByRole("region", { name: "Customer reviews" });
     await expect(reviews).toContainText("4.5");
@@ -87,7 +93,7 @@ test.describe("browsing the store", () => {
   });
 
   test("an out-of-stock product cannot be added to the cart", async ({ page }) => {
-    await page.goto("/products/transit-weekender");
+    await page.goto("/products/transit-canvas-tote");
 
     await expect(visibleText(page, "Out of stock", { exact: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Out of stock" })).toBeDisabled();

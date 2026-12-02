@@ -8,6 +8,7 @@ import {
   type CheckoutResponse,
   type Order,
   type PaymentOutcome,
+  type AppliedDiscount,
   type VerifyPaymentResponse,
 } from "@commercehub/contracts";
 import type { Prisma } from "../../generated/prisma/client";
@@ -16,6 +17,7 @@ import type { Logger } from "../../lib/logger";
 import type { PrismaClient } from "../../lib/prisma";
 import { isUniqueViolation } from "../../lib/prisma-errors";
 import { hashCartToken, type CartOwner } from "../cart/cart.service";
+import type { DiscountService } from "../marketing/discount.service";
 import type { PaymentProvider, ProviderPaymentState, ProviderWebhookEvent } from "../payments/payment-provider";
 
 interface OrderServiceOptions {
@@ -24,6 +26,7 @@ interface OrderServiceOptions {
   /** Page the provider returns the browser to after the payment attempt. */
   callbackUrl: string;
   logger: Logger;
+  discounts: DiscountService;
   now?: () => Date;
 }
 
@@ -56,6 +59,8 @@ export function toOrder(row: OrderRow): Order {
     email: row.email,
     currency: row.currency,
     subtotalMinor: row.subtotalMinor,
+    discountMinor: row.discountMinor,
+    discountCode: row.discountCode,
     deliveryMinor: row.deliveryMinor,
     totalMinor: row.totalMinor,
     deliveryMethod: row.deliveryMethod,
@@ -103,6 +108,9 @@ function outcomeOf(status: PaymentRow["status"]): PaymentOutcome {
   }
 }
 
+/** Thrown inside a transaction to abort it when the discount code's last use has just gone. */
+class DiscountUnavailable extends Error {}
+
 /** Thrown inside a transaction to abort it when reserved stock cannot be taken. */
 class StockUnavailable extends Error {
   constructor(readonly productName: string) {
@@ -112,7 +120,7 @@ class StockUnavailable extends Error {
 
 export function createOrderService(db: PrismaClient, options: OrderServiceOptions) {
   const now = options.now ?? (() => new Date());
-  const { provider, logger } = options;
+  const { provider, logger, discounts } = options;
 
   /**
    * Takes stock for every line, or throws. Each decrement is a single conditional UPDATE
@@ -154,6 +162,8 @@ export function createOrderService(db: PrismaClient, options: OrderServiceOption
     await tx.orderStatusHistory.create({
       data: { orderId: order.id, fromStatus: "PENDING_PAYMENT", toStatus: "CANCELLED", note },
     });
+    // The order never completed, so its use of the code goes back for someone else.
+    if (order.discountCodeId) await discounts.release(tx, order.discountCodeId);
     return true;
   }
 
@@ -235,6 +245,7 @@ export function createOrderService(db: PrismaClient, options: OrderServiceOption
         } else if (current.status === "CANCELLED") {
           // Paid after the reservation lapsed: honour the order only if the stock is still there.
           await reserveStock(tx, order);
+          if (order.discountCodeId) await discounts.reclaim(tx, order.discountCodeId);
           await markPaid(tx, order, "CANCELLED", "Payment arrived after the reservation expired; stock was still available");
         }
       });
@@ -308,8 +319,11 @@ export function createOrderService(db: PrismaClient, options: OrderServiceOption
         lineTotalMinor: item.variant.priceMinor * item.quantity,
       }));
       const subtotalMinor = items.reduce((sum, item) => sum + item.lineTotalMinor, 0);
+      // Free delivery is judged on the value of the items, before any discount.
       const deliveryMinor = deliveryFeeMinor(input.deliveryMethod, subtotalMinor);
-      const totalMinor = subtotalMinor + deliveryMinor;
+      const discount = input.discountCode ? await discounts.evaluate(input.discountCode, subtotalMinor) : null;
+      const discountMinor = discount?.discountMinor ?? 0;
+      const totalMinor = subtotalMinor - discountMinor + deliveryMinor;
       if (totalMinor > MAX_ORDER_TOTAL_MINOR) {
         throw new HttpError("CONFLICT", "This order is too large to pay for online. Please reduce your cart.");
       }
@@ -327,6 +341,9 @@ export function createOrderService(db: PrismaClient, options: OrderServiceOption
               email: input.email,
               currency: options.currency,
               subtotalMinor,
+              discountMinor,
+              discountCode: discount?.code ?? null,
+              discountCodeId: discount?.id ?? null,
               deliveryMinor,
               totalMinor,
               deliveryMethod: input.deliveryMethod,
@@ -346,11 +363,15 @@ export function createOrderService(db: PrismaClient, options: OrderServiceOption
             include: orderInclude,
           });
           await reserveStock(tx, created);
+          if (discount && !(await discounts.claim(tx, discount.id))) throw new DiscountUnavailable();
           return created;
         });
       } catch (error) {
         if (error instanceof StockUnavailable) {
           throw new HttpError("CONFLICT", `${error.productName} is no longer available in the quantity you asked for. Review your cart.`);
+        }
+        if (error instanceof DiscountUnavailable) {
+          throw HttpError.validation([{ path: "discountCode", message: "That code has just reached its usage limit." }]);
         }
         if (isUniqueViolation(error)) {
           // A simultaneous submit with the same key won the race; answer with its order.
@@ -383,6 +404,25 @@ export function createOrderService(db: PrismaClient, options: OrderServiceOption
 
       await db.payment.update({ where: { reference: paymentReference }, data: { authorizationUrl: paymentUrl } });
       return { order: toOrder(order), paymentUrl };
+    },
+
+    /**
+     * Checks a discount code against the customer's cart as it stands, so checkout can show
+     * what it would take off. Nothing is reserved: the code is checked again, and a use
+     * taken, only when the order is placed.
+     */
+    async previewDiscount(owner: CartOwner | null, code: string): Promise<AppliedDiscount> {
+      const cart = owner
+        ? await db.cart.findUnique({
+            where: owner.kind === "user" ? { userId: owner.userId } : { tokenHash: hashCartToken(owner.token) },
+            include: { items: { include: { variant: true } } },
+          })
+        : null;
+      if (!cart || cart.items.length === 0) throw new HttpError("CONFLICT", "Your cart is empty.");
+
+      const subtotalMinor = cart.items.reduce((sum, item) => sum + item.variant.priceMinor * item.quantity, 0);
+      const applied = await discounts.evaluate(code, subtotalMinor);
+      return { code: applied.code, type: applied.type, value: applied.value, discountMinor: applied.discountMinor };
     },
 
     async getOrder(owner: CartOwner | null, reference: string): Promise<Order> {

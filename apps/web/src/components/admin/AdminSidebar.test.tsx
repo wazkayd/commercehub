@@ -23,18 +23,39 @@ describe("isActivePath", () => {
 describe("AdminSidebar", () => {
   it("marks exactly the current section with aria-current", () => {
     usePathname.mockReturnValue("/admin/products/new");
-    render(<AdminSidebar userName="Store Admin" signOut={<button>Sign out</button>} />);
+    render(<AdminSidebar />);
 
     expect(screen.getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current");
     expect(screen.getAllByRole("link", { current: "page" })).toHaveLength(1);
   });
 
-  it("shows who is signed in and offers sign-out", () => {
+  it("lists every section of the workspace", () => {
     usePathname.mockReturnValue("/admin");
-    render(<AdminSidebar userName="Store Admin" signOut={<button>Sign out</button>} />);
+    render(<AdminSidebar />);
 
-    expect(screen.getByText("Store Admin")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    const names = screen.getAllByRole("link").map((link) => link.textContent);
+    expect(names).toEqual(expect.arrayContaining(["Dashboard", "Orders", "Products", "Inventory", "Customers", "Marketing", "Analytics", "Reports", "Settings"]));
+  });
+
+  it("shows how many orders are waiting, in words as well as a number", () => {
+    usePathname.mockReturnValue("/admin");
+    render(<AdminSidebar ordersWaiting={4} />);
+
+    expect(screen.getByRole("link", { name: "Orders 4 waiting" })).toBeInTheDocument();
+  });
+
+  it("shows no count when nothing is waiting", () => {
+    usePathname.mockReturnValue("/admin");
+    render(<AdminSidebar />);
+
+    expect(screen.getByRole("link", { name: "Orders" })).toBeInTheDocument();
+  });
+
+  it("keeps Products marked while managing categories", () => {
+    usePathname.mockReturnValue("/admin/categories");
+    render(<AdminSidebar />);
+
+    expect(screen.getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
   });
 });

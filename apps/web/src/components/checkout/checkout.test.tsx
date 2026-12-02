@@ -169,6 +169,8 @@ describe("CheckoutForm", () => {
             email: "ada@example.com",
             currency: "NGN",
             subtotalMinor: 5_900_000,
+            discountMinor: 0,
+            discountCode: null,
             deliveryMinor: 500_000,
             totalMinor: 6_400_000,
             deliveryMethod: "EXPRESS",
@@ -238,6 +240,92 @@ describe("CheckoutForm", () => {
 
     await waitFor(() => expect(screen.getByLabelText("Email address")).toHaveValue("ada@example.com"));
     expect(screen.getByLabelText("Full name")).toHaveValue("Ada Obi");
+  });
+});
+
+describe("discount code at checkout", () => {
+  const applied = { code: "WELCOME10", type: "PERCENT", value: 10, discountMinor: 590_000 };
+
+  it("applies a code, shows what it takes off, and sends only the code when paying", async () => {
+    respond({
+      "/api/checkout/discount": () => json(200, applied),
+      "/api/checkout": () => json(503, { error: { code: "SERVICE_UNAVAILABLE", message: "Try again." } }),
+    });
+    renderCheckout(cart([line()]));
+    const user = userEvent.setup();
+    await fillAddress(user);
+
+    await user.type(screen.getByLabelText("Discount code"), "welcome10");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+
+    expect(await screen.findByText("Discount (WELCOME10)")).toBeInTheDocument();
+    expect(screen.getByText("−₦5,900.00")).toBeInTheDocument();
+    // ₦59,000 less ₦5,900, plus ₦2,500 standard delivery.
+    expect(screen.getByRole("button", { name: "Pay ₦55,600.00" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^Pay/ }));
+    await waitFor(() => expect(checkoutCall()).toBeDefined());
+    expect(checkoutCall()).toMatchObject({ discountCode: "WELCOME10" });
+    expect(Object.keys(checkoutCall()!).some((key) => /minor|amount|total/i.test(key))).toBe(false);
+  });
+
+  it("applies the code when Enter is pressed in its box, without submitting the checkout", async () => {
+    respond({ "/api/checkout/discount": () => json(200, applied) });
+    renderCheckout(cart([line()]));
+
+    await userEvent.setup().type(screen.getByLabelText("Discount code"), "WELCOME10{Enter}");
+
+    expect(await screen.findByText("Discount (WELCOME10)")).toBeInTheDocument();
+    expect(checkoutCall()).toBeUndefined();
+  });
+
+  it("shows the store's reason when a code is refused, and leaves the total alone", async () => {
+    respond({
+      "/api/checkout/discount": () =>
+        json(400, { error: { code: "VALIDATION_FAILED", message: "Request validation failed", issues: [{ path: "discountCode", message: "That code has expired." }] } }),
+    });
+    renderCheckout(cart([line()]));
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText("Discount code"), "OLD");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("That code has expired.");
+    expect(screen.getByLabelText("Discount code")).toHaveAccessibleDescription("That code has expired.");
+    expect(screen.getByRole("button", { name: "Pay ₦61,500.00" })).toBeInTheDocument();
+  });
+
+  it("can be removed again, restoring the full total", async () => {
+    respond({ "/api/checkout/discount": () => json(200, applied) });
+    renderCheckout(cart([line()]));
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Discount code"), "WELCOME10");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await screen.findByText("Discount (WELCOME10)");
+
+    await user.click(screen.getByRole("button", { name: "Remove discount code WELCOME10" }));
+
+    expect(screen.queryByText("Discount (WELCOME10)")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pay ₦61,500.00" })).toBeInTheDocument();
+  });
+
+  it("takes the code off if the store refuses it at the moment of paying", async () => {
+    respond({
+      "/api/checkout/discount": () => json(200, applied),
+      "/api/checkout": () =>
+        json(400, { error: { code: "VALIDATION_FAILED", message: "Request validation failed", issues: [{ path: "discountCode", message: "That code has just reached its usage limit." }] } }),
+    });
+    renderCheckout(cart([line()]));
+    const user = userEvent.setup();
+    await fillAddress(user);
+    await user.type(screen.getByLabelText("Discount code"), "WELCOME10");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await screen.findByText("Discount (WELCOME10)");
+
+    await user.click(screen.getByRole("button", { name: /^Pay/ }));
+
+    expect(await screen.findByText("That code has just reached its usage limit.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pay ₦61,500.00" })).toBeInTheDocument();
   });
 });
 
