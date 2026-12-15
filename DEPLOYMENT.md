@@ -62,9 +62,9 @@ The store is now live. Sign in to `/admin` with `SEED_ADMIN_EMAIL` and the gener
 
 ## 5. Check the visitor address
 
-Sign-in throttling and visit counting work per visitor address, which the API reads from the `X-Forwarded-For` header. `TRUST_PROXY` says how many proxies to trust in that header, and `render.yaml` sets it to `3` as a best estimate.
+Sign-in throttling and visit counting work per visitor address, which the API reads from the `X-Forwarded-For` header. `TRUST_PROXY` says how many proxies to trust in that header, and `render.yaml` sets it to `4`, the count observed on the live deployment.
 
-To confirm: open the Render service's **Logs**, visit a page on the site, and find a request line. Count the addresses in its `x-forwarded-for` header. `TRUST_PROXY` should equal that count; if it differs, change it under **Environment** and save.
+To confirm it still holds: open the Render service's **Logs**, visit a page on the site, and find a request line. Count the addresses in its `x-forwarded-for` header. `TRUST_PROXY` should equal that count; if it differs, change it under **Environment** and save.
 
 Too low, and all visitors share one throttle (sign-ins may be refused too early). Too high, and someone calling the API's own address directly could dodge throttling by forging the header.
 
