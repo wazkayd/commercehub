@@ -47,10 +47,11 @@ services:
       # This is a showcase: no payment provider key, and the simulated payment page instead.
       - key: ALLOW_SIMULATED_PAYMENTS
         value: "true"
-      # Proxies between a visitor and the API: Vercel, then Render's two. Confirm after the
-      # first deployment (DEPLOYMENT.md, "Check the visitor address").
+      # Proxies between a visitor and the API: Vercel, Cloudflare and two of Render's own.
+      # Counted from the X-Forwarded-For header of a live request (DEPLOYMENT.md, "Check the
+      # visitor address").
       - key: TRUST_PROXY
-        value: "3"
+        value: "4"
       - key: STORE_CURRENCY
         value: NGN
       - key: STORE_TIME_ZONE
