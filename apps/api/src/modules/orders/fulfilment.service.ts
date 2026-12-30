@@ -101,15 +101,18 @@ export function createFulfilmentService(db: PrismaClient, options: { now?: () =>
       return { items: rows.map(toSummary), page, pageSize, total };
     },
 
-    async adminList(query: AdminOrderQuery) {
+    /**
+     * `referenceOnly` limits the search to order references. It is used for a viewer who sees
+     * personal details masked, so that searching cannot be used to test for a name or email.
+     */
+    async adminList(query: AdminOrderQuery, options: { referenceOnly?: boolean } = {}) {
       const where: Prisma.OrderWhereInput = {};
       if (query.status) where.status = query.status;
       if (query.q) {
-        where.OR = [
-          { reference: { contains: query.q.toUpperCase() } },
-          { email: { contains: query.q.toLowerCase() } },
-          { shippingName: { contains: query.q, mode: "insensitive" } },
-        ];
+        const byReference = { reference: { contains: query.q.toUpperCase() } };
+        where.OR = options.referenceOnly
+          ? [byReference]
+          : [byReference, { email: { contains: query.q.toLowerCase() } }, { shippingName: { contains: query.q, mode: "insensitive" } }];
       }
 
       const [rows, total] = await db.$transaction([

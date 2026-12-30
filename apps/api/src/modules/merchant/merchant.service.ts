@@ -12,6 +12,7 @@ import {
 import { Prisma } from "../../generated/prisma/client";
 import { HttpError } from "../../http/errors";
 import type { PrismaClient } from "../../lib/prisma";
+import { maskEmail, maskName } from "../identity/demo-viewer";
 import { hashPassword, verifyPassword } from "../identity/password";
 
 interface MerchantOptions {
@@ -167,7 +168,11 @@ export function createMerchantService(db: PrismaClient, options: MerchantOptions
     },
 
     /** A CSV file for download. Amounts are plain decimals in the store currency, with no symbol. */
-    async exportCsv(kind: ReportExport, range: ReportQuery): Promise<{ filename: string; body: string }> {
+    async exportCsv(
+      kind: ReportExport,
+      range: ReportQuery,
+      options: { maskPersonal?: boolean } = {},
+    ): Promise<{ filename: string; body: string }> {
       const span = `${range.from}_to_${range.to}`;
 
       if (kind === "inventory") {
@@ -243,8 +248,8 @@ export function createMerchantService(db: PrismaClient, options: MerchantOptions
             row.reference,
             row.paid_day,
             row.status,
-            row.name,
-            row.email,
+            options.maskPersonal ? maskName(row.name) : row.name,
+            options.maskPersonal ? maskEmail(row.email) : row.email,
             row.city,
             row.state,
             Number(row.units),

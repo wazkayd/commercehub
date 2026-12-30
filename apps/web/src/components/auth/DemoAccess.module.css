@@ -1,0 +1,26 @@
+.card {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 440px;
+  margin: var(--space-4) auto 0;
+  padding: var(--space-6) var(--space-8);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.title {
+  font-size: var(--text-lg);
+}
+
+.text {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 800px) {
+  .card {
+    padding: var(--space-6);
+  }
+}

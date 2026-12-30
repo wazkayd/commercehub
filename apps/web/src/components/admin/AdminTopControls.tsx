@@ -35,7 +35,11 @@ async function Controls() {
   return (
     <>
       <NotificationBell tasks={attention.ok ? attentionTasks(attention.data) : []} />
-      <UserMenu name={session.user.name} signOut={<SignOutButton variant="text" />} />
+      <UserMenu
+        name={session.user.name}
+        role={session.user.role === "DEMO_VIEWER" ? "Read-only demo" : "Store Admin"}
+        signOut={<SignOutButton variant="text" />}
+      />
     </>
   );
 }

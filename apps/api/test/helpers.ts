@@ -19,6 +19,7 @@ export const TEST_MEDIA_DIR = path.join(os.tmpdir(), "commercehub-test-media");
 export const TEST_ENV: AppDependencies["env"] = {
   CORS_ORIGINS: [ALLOWED_ORIGIN],
   NODE_ENV: "test",
+  DEMO_ACCESS: false,
   SESSION_TTL_DAYS: 7,
   TRUST_PROXY: 0,
   STORE_CURRENCY: "NGN",

@@ -66,6 +66,14 @@ const envSchema = z
     .enum(["true", "false"])
     .default("false")
     .transform((value) => value === "true"),
+  /**
+   * Offers visitors a read-only look around the merchant workspace without a password.
+   * For a public showcase only: it shows the store's orders and sales, with personal details masked.
+   */
+  DEMO_ACCESS: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
   /** How long a session lasts without activity. Active sessions are renewed. */
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
   /**

@@ -108,7 +108,7 @@ function initials(name: string): string {
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")).toUpperCase() || "?";
 }
 
-export function UserMenu({ name, signOut }: { name: string; signOut: ReactNode }) {
+export function UserMenu({ name, role = "Store Admin", signOut }: { name: string; role?: string; signOut: ReactNode }) {
   return (
     <Disclosure
       buttonClassName={styles.userButton}
@@ -122,7 +122,7 @@ export function UserMenu({ name, signOut }: { name: string; signOut: ReactNode }
           <span className={styles.userText}>
             <span className={styles.userName}>{name}</span>
             <span className="visually-hidden">, </span>
-            <span className={styles.userRole}>Store Admin</span>
+            <span className={styles.userRole}>{role}</span>
           </span>
           <ChevronDownIcon width={16} height={16} />
         </>

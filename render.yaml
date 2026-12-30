@@ -44,6 +44,9 @@ services:
       # Render's disk is wiped on every restart, so images are kept in PostgreSQL.
       - key: MEDIA_STORAGE
         value: database
+      # Lets visitors look around the merchant workspace read-only, without a password.
+      - key: DEMO_ACCESS
+        value: "true"
       # This is a showcase: no payment provider key, and the simulated payment page instead.
       - key: ALLOW_SIMULATED_PAYMENTS
         value: "true"

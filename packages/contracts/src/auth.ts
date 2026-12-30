@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-export const userRoleSchema = z.enum(["CUSTOMER", "ADMIN"]);
+/** DEMO_VIEWER is a read-only look around the merchant workspace, offered on a public showcase. */
+export const userRoleSchema = z.enum(["CUSTOMER", "ADMIN", "DEMO_VIEWER"]);
 export type UserRole = z.infer<typeof userRoleSchema>;
 
 /** The only user fields the API ever returns. Password hashes never leave the server. */
@@ -11,6 +12,10 @@ export const userSchema = z.object({
   role: userRoleSchema,
 });
 export type User = z.infer<typeof userSchema>;
+
+/** Whether this store offers the read-only merchant demo. */
+export const demoAccessSchema = z.object({ enabled: z.boolean() });
+export type DemoAccess = z.infer<typeof demoAccessSchema>;
 
 export const PASSWORD_MIN_LENGTH = 10;
 /** Upper bound stops very long inputs being used to exhaust the password hasher. */

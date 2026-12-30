@@ -23,6 +23,7 @@ import { createEngagementRouter } from "./modules/engagement/engagement.routes";
 import { createEngagementService, type EngagementService } from "./modules/engagement/engagement.service";
 import { createHealthRouter, type DatabasePing } from "./modules/health/health.routes";
 import { authenticate } from "./modules/identity/auth.middleware";
+import { findOrCreateDemoViewer, refuseDemoWrites } from "./modules/identity/demo-viewer";
 import { createAdminRouter, createAuthRouter } from "./modules/identity/identity.routes";
 import { createIdentityService } from "./modules/identity/identity.service";
 import { sessionCookieConfig } from "./modules/identity/session-cookie";
@@ -49,6 +50,7 @@ export interface AppDependencies {
     | "SESSION_TTL_DAYS"
     | "TRUST_PROXY"
     | "STORE_CURRENCY"
+    | "DEMO_ACCESS"
     | "MEDIA_STORAGE"
     | "MEDIA_STORAGE_DIR"
     | "MEDIA_BASE_URL"
@@ -183,6 +185,8 @@ export function buildApp(deps: AppDependencies): { app: Express; orders: OrderSe
   const carts = createCartService(db, { currency: env.STORE_CURRENCY, mediaBaseUrl: env.MEDIA_BASE_URL });
 
   app.use(authenticate(sessions, cookie));
+  // Before every router: the demo account is read-only everywhere, not only in the workspace.
+  app.use(refuseDemoWrites);
 
   app.use(
     "/auth",
@@ -191,6 +195,7 @@ export function buildApp(deps: AppDependencies): { app: Express; orders: OrderSe
       sessions,
       cookie,
       credentialLimiter,
+      demoViewer: env.DEMO_ACCESS ? () => findOrCreateDemoViewer(db) : undefined,
       // Signing in adopts whatever the visitor put in their cart beforehand.
       onSignedIn: async (req, res, userId) => {
         const guestToken = readGuestCartToken(req, cartCookie);
