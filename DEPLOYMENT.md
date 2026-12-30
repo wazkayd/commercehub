@@ -19,6 +19,7 @@ Browsers only ever talk to the web app. It forwards `/api/*` to the API, so the 
 ## Before you start
 
 - This is a showcase. Payments are simulated (`ALLOW_SIMULATED_PAYMENTS=true`), and the API refuses a live Paystack key. Do not put real customer data in it.
+- `DEMO_ACCESS=true` puts a **View the merchant demo** button on the sign-in page. It signs a visitor in, with no password, to a shared account that can read the merchant workspace and change nothing anywhere. That account sees names, emails, phone numbers and street addresses masked, and cannot search by them. Remove the variable to switch the demo off; your own admin account is unaffected either way.
 - Secrets live only in the hosts' dashboards. Nothing in this guide is committed to the repository.
 - Whoever has the administrator password can change every product and order in the demo. Share it deliberately, and see "Resetting the demo" below.
 

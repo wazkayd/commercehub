@@ -51,7 +51,7 @@ async function AccountDetails() {
           </div>
         </dl>
         <div className={styles.actions}>
-          {user.role === "ADMIN" ? (
+          {user.role !== "CUSTOMER" ? (
             <Link href="/admin" className={styles.link}>
               Open merchant workspace
             </Link>

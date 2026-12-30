@@ -78,7 +78,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       });
       // The visitor's cart is now their account's cart (with anything they had added merged in).
       window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
-      const fallback = user.role === "ADMIN" ? "/admin" : "/account";
+      const fallback = user.role === "CUSTOMER" ? "/account" : "/admin";
       router.replace(safeRedirectPath(next, fallback));
       router.refresh();
       // Stay in the pending state: the page is about to change.

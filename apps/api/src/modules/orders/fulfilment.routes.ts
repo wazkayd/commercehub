@@ -12,6 +12,7 @@ import { HttpError } from "../../http/errors";
 import { parseBody, parseQuery, uuidParam } from "../../http/validate";
 import type { AnalyticsService } from "../analytics/analytics.service";
 import { getAuth, requireAuth } from "../identity/auth.middleware";
+import { isDemoViewer, maskOrder, maskOrderSummary } from "../identity/demo-viewer";
 import type { InventoryService } from "../inventory/inventory.service";
 import type { FulfilmentService } from "./fulfilment.service";
 
@@ -52,11 +53,14 @@ export function createFulfilmentAdminRouter(
   });
 
   router.get("/orders", async (req, res) => {
-    res.json(await fulfilment.adminList(parseQuery(adminOrderQuerySchema, req)));
+    const demo = isDemoViewer(req);
+    const list = await fulfilment.adminList(parseQuery(adminOrderQuerySchema, req), { referenceOnly: demo });
+    res.json(demo ? { ...list, items: list.items.map(maskOrderSummary) } : list);
   });
 
   router.get("/orders/:reference", async (req, res) => {
-    res.json({ order: await fulfilment.adminGet(referenceParam(req.params.reference)) });
+    const order = await fulfilment.adminGet(referenceParam(req.params.reference));
+    res.json({ order: isDemoViewer(req) ? maskOrder(order) : order });
   });
 
   router.post("/orders/:reference/status", async (req, res) => {

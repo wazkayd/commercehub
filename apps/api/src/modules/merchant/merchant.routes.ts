@@ -11,6 +11,7 @@ import { Router, type RequestHandler } from "express";
 import { HttpError } from "../../http/errors";
 import { parseBody, parseQuery, uuidParam } from "../../http/validate";
 import { getAuth } from "../identity/auth.middleware";
+import { isDemoViewer, maskCustomer } from "../identity/demo-viewer";
 import type { DiscountService } from "../marketing/discount.service";
 import type { MerchantService } from "./merchant.service";
 
@@ -27,7 +28,14 @@ export function createMerchantAdminRouter({ merchant, discounts, currency, crede
   const router = Router();
 
   router.get("/customers", async (req, res) => {
-    res.json(await merchant.customers(parseQuery(customerQuerySchema, req)));
+    const query = parseQuery(customerQuerySchema, req);
+    if (!isDemoViewer(req)) {
+      res.json(await merchant.customers(query));
+      return;
+    }
+    // Masked, and not searchable: a search would reveal whether a name or email is a customer.
+    const list = await merchant.customers({ ...query, q: undefined });
+    res.json({ ...list, items: list.items.map(maskCustomer) });
   });
 
   // ---- Reports ----
@@ -40,7 +48,7 @@ export function createMerchantAdminRouter({ merchant, discounts, currency, crede
     const kind = String(req.params.kind).replace(/\.csv$/, "");
     if (!(REPORT_EXPORTS as readonly string[]).includes(kind)) throw HttpError.notFound("Report not found");
 
-    const file = await merchant.exportCsv(kind as ReportExport, parseQuery(reportQuerySchema, req));
+    const file = await merchant.exportCsv(kind as ReportExport, parseQuery(reportQuerySchema, req), { maskPersonal: isDemoViewer(req) });
     res
       .status(200)
       .set({

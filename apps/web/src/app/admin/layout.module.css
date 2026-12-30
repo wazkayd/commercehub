@@ -9,6 +9,16 @@
   padding: var(--space-5) var(--gutter) var(--space-10);
 }
 
+.demoNotice {
+  margin-bottom: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-warning-soft);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  color: var(--color-warning-text);
+  font-size: var(--text-sm);
+}
+
 /* Centred single panel, used before access is confirmed and when it is refused. */
 .standalone {
   min-height: 100dvh;

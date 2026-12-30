@@ -16,6 +16,8 @@ datasource db {
 enum UserRole {
   CUSTOMER
   ADMIN
+  /// Read-only access to the merchant workspace, for a public showcase.
+  DEMO_VIEWER
 }
 
 /// A person who can sign in: a customer or a merchant administrator.

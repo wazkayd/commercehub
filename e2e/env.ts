@@ -47,6 +47,8 @@ export function apiEnv(): Record<string, string> {
     CORS_ORIGINS: WEB_URL,
     WEB_BASE_URL: WEB_URL,
     TRUST_PROXY: "1",
+    // The read-only merchant demo is exercised by its own spec.
+    DEMO_ACCESS: "true",
     MEDIA_STORAGE_DIR: "./storage/e2e-media",
     // Empty on purpose: the suite must never talk to a real payment provider.
     PAYSTACK_SECRET_KEY: "",

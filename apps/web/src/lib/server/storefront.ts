@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  demoAccessSchema,
   productCardListSchema,
   reviewListSchema,
   storefrontCategoryListSchema,
@@ -41,6 +42,11 @@ export const fetchProduct = cache((slug: string) =>
 
 export function fetchReviews(slug: string, page: number) {
   return publicApiGet(`/products/${encodeURIComponent(slug)}/reviews?page=${page}`, reviewListSchema);
+}
+
+/** Whether this store offers the read-only merchant demo. The same answer for every visitor. */
+export function fetchDemoAccess() {
+  return publicApiGet("/auth/demo", demoAccessSchema);
 }
 
 export const fetchCategories = cache(() => publicApiGet("/categories", storefrontCategoryListSchema));

@@ -86,6 +86,12 @@ async function AdminGate({ children }: { children: ReactNode }) {
     <div className={styles.shell}>
       <AdminSidebar ordersWaiting={ordersWaiting} />
       <main id="main" className={styles.main}>
+        {session.status === "authenticated" && session.user.role === "DEMO_VIEWER" ? (
+          <p className={styles.demoNotice}>
+            <strong>Read-only demo.</strong> Look around freely: nothing you press here changes the store, and
+            customers&rsquo; names, contact details and addresses are hidden.
+          </p>
+        ) : null}
         {children}
       </main>
     </div>

@@ -5,6 +5,8 @@ It is a portfolio project. Products are fictional and payments run in provider t
 
 **Live demo:** https://commercehub-store.vercel.app (free hosting: the first visit after a quiet spell takes up to a minute to wake)
 
+**Merchant workspace:** on the [sign-in page](https://commercehub-store.vercel.app/sign-in), choose **View the merchant demo**. No account is needed. The demo is read-only, and customers' personal details are masked.
+
 | Storefront | Merchant workspace |
 |---|---|
 | ![Storefront home page with a hero banner and featured products](docs/screenshots/storefront-home.png) | ![Merchant dashboard with revenue, orders, conversion and a revenue trend chart](docs/screenshots/admin-dashboard.png) |

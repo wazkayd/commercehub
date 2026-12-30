@@ -90,6 +90,7 @@ export async function seedDemo(options: DemoSeedOptions): Promise<DemoSeedResult
     env: {
       CORS_ORIGINS: ["http://localhost:3000"],
       NODE_ENV: "development",
+      DEMO_ACCESS: false,
       SESSION_TTL_DAYS: 7,
       TRUST_PROXY: 0,
       STORE_CURRENCY: options.currency,
