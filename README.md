@@ -3,6 +3,16 @@
 A single-merchant e-commerce platform: a customer storefront, a merchant workspace and a REST API.
 It is a portfolio project. Products are fictional and payments run in provider test mode only.
 
+**Live demo:** https://commercehub-store.vercel.app (free hosting: the first visit after a quiet spell takes up to a minute to wake)
+
+| Storefront | Merchant workspace |
+|---|---|
+| ![Storefront home page with a hero banner and featured products](docs/screenshots/storefront-home.png) | ![Merchant dashboard with revenue, orders, conversion and a revenue trend chart](docs/screenshots/admin-dashboard.png) |
+| ![Shop page listing best-selling products](docs/screenshots/storefront-shop.png) | ![Orders list with customers, statuses and totals](docs/screenshots/admin-orders.png) |
+| ![Product page for a desk lamp with price, key features and add to cart](docs/screenshots/storefront-product.png) | ![Analytics page comparing visits, checkouts and paid orders](docs/screenshots/admin-analytics.png) |
+
+The merchant workspace needs an administrator sign-in, so the screenshots above show it. Retake them with `node e2e/scripts/readme-screenshots.mjs` against a local store.
+
 **Status:** All product capabilities are built and covered by unit, integration and end-to-end tests, with demo data and a reset. The storefront and merchant workspace follow the project's design mockup. It can be deployed on free hosting by following [DEPLOYMENT.md](DEPLOYMENT.md). Not done yet: page caching and image resizing.
 
 ## Stack
