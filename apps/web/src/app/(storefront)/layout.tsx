@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { StoreFooter } from "@/components/storefront/StoreFooter";
-import { SkipLink, StoreHeader } from "@/components/storefront/StoreHeader";
+import { SkipLink, StoreHeader, StoreHeaderNav } from "@/components/storefront/StoreHeader";
 import { VisitBeacon } from "@/components/storefront/VisitBeacon";
 import { WishlistProvider } from "@/components/storefront/WishlistProvider";
 import { fetchCategories } from "@/lib/server/storefront";
@@ -15,10 +15,17 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
       <WishlistProvider>
         <div className={styles.page}>
           <SkipLink />
-          {/* The header shows at once; its Categories menu fills in when the catalogue answers. */}
-          <Suspense fallback={<StoreHeader />}>
-            <HeaderWithCategories />
-          </Suspense>
+          {/*
+            The header shows at once; its Categories menu fills in when the catalogue answers.
+            Only the menu row waits, so the search box is never replaced while someone types in it.
+          */}
+          <StoreHeader
+            nav={
+              <Suspense fallback={<StoreHeaderNav />}>
+                <NavWithCategories />
+              </Suspense>
+            }
+          />
           <main id="main" className={styles.main}>
             {children}
           </main>
@@ -29,7 +36,7 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
   );
 }
 
-async function HeaderWithCategories() {
+async function NavWithCategories() {
   const result = await fetchCategories();
-  return <StoreHeader categories={result.ok ? result.data.items : []} />;
+  return <StoreHeaderNav categories={result.ok ? result.data.items : []} />;
 }

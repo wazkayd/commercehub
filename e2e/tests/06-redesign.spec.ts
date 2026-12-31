@@ -209,7 +209,11 @@ test.describe("visit counting", () => {
       if (request.url().endsWith("/api/visits")) visits.push(request.method());
     });
 
+    // Wait for the first page to report the visit before moving on: a request sent in the
+    // instant a page is left still reaches the server, but the test cannot always observe it.
+    const counted = page.waitForRequest((request) => request.url().endsWith("/api/visits"));
     await page.goto("/");
+    await counted;
     await page.goto("/shop");
     await page.goto("/products/luma-desk-lamp");
     await page.waitForLoadState("networkidle");
