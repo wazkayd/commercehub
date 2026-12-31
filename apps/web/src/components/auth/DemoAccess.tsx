@@ -2,7 +2,7 @@
 
 import { authResponseSchema } from "@commercehub/contracts";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiRequestError, apiRequest } from "@/lib/api-client";
 import { AUTH_CHANGED_EVENT } from "../cart/CartProvider";
 import { Alert } from "../ui/Alert";
@@ -17,6 +17,13 @@ export function DemoAccess() {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const card = useRef<HTMLElement>(null);
+
+  // The card arrives after the page does, too late for the browser to scroll to it by itself
+  // when the shop footer links here.
+  useEffect(() => {
+    if (window.location.hash === "#merchant-demo") card.current?.scrollIntoView({ block: "center" });
+  }, []);
 
   async function enter() {
     setPending(true);
@@ -34,7 +41,7 @@ export function DemoAccess() {
   }
 
   return (
-    <section className={styles.card} aria-labelledby="demo-access-title">
+    <section ref={card} id="merchant-demo" className={styles.card} aria-labelledby="demo-access-title">
       <h2 id="demo-access-title" className={styles.title}>
         Just looking around?
       </h2>

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { PanelSkeleton, StatePanel } from "@/components/ui/StatePanel";
 import { TextField } from "@/components/ui/TextField";
 import { serverApiGet } from "@/lib/server/api";
+import { getAdminSession } from "@/lib/server/session";
 
 export const metadata: Metadata = { title: "Customers" };
 export const instant = false;
@@ -45,7 +46,9 @@ async function CustomerList({ searchParams }: { searchParams: SearchParams }) {
 
   const apiParams = new URLSearchParams({ page: String(query.page) });
   if (query.q) apiParams.set("q", query.q);
-  const result = await serverApiGet(`/admin/customers?${apiParams}`, customerListSchema);
+  const [result, session] = await Promise.all([serverApiGet(`/admin/customers?${apiParams}`, customerListSchema), getAdminSession()]);
+  // Names and emails are masked for a demo viewer and the API ignores their search, so the box is left out.
+  const canSearch = !(session.status === "authenticated" && session.user.role === "DEMO_VIEWER");
   if (!result.ok) return <LoadFailure reason={result.reason} retryHref={pageHref(query.page)} what="list" />;
 
   const { items, total, page, pageSize, currency } = result.data;
@@ -54,12 +57,14 @@ async function CustomerList({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <form action="/admin/customers" role="search" aria-label="Search customers" className={styles.toolbar}>
-        <TextField label="Search" name="q" type="search" defaultValue={query.q ?? ""} placeholder="Name or email" />
-        <Button type="submit" variant="secondary">
-          Search
-        </Button>
-      </form>
+      {canSearch ? (
+        <form action="/admin/customers" role="search" aria-label="Search customers" className={styles.toolbar}>
+          <TextField label="Search" name="q" type="search" defaultValue={query.q ?? ""} placeholder="Name or email" />
+          <Button type="submit" variant="secondary">
+            Search
+          </Button>
+        </form>
+      ) : null}
 
       {items.length === 0 ? (
         query.q ? (
