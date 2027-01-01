@@ -16,6 +16,18 @@
   font-weight: 800;
 }
 
+.demo {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.demoLink {
+  color: var(--color-brand);
+  font-weight: 650;
+  text-decoration: underline;
+}
+
 .notice {
   max-width: 60ch;
   font-size: var(--text-sm);

@@ -1,6 +1,6 @@
 import type { StorefrontCategory } from "@commercehub/contracts";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { CartLink } from "../cart/CartLink";
 import { HeartIcon, SearchIcon, UserIcon } from "../icons";
 import { Logo } from "../Logo";
@@ -21,8 +21,20 @@ export function SkipLink() {
   );
 }
 
-/** `categories` fill the Categories menu; without them that menu is simply left out. */
-export function StoreHeader({ categories = [] }: { categories?: StorefrontCategory[] }) {
+/** The menu row. `categories` fill the Categories menu; without them that menu is simply left out. */
+export function StoreHeaderNav({ categories = [] }: { categories?: StorefrontCategory[] }) {
+  return (
+    <Suspense fallback={<StoreNav categories={categories} />}>
+      <StoreNavForCurrentPage categories={categories} />
+    </Suspense>
+  );
+}
+
+/**
+ * `nav` replaces the menu row, so a caller can load the categories without re-rendering the
+ * rest of the header. The search box must never be swapped out: a visitor may be typing in it.
+ */
+export function StoreHeader({ categories = [], nav }: { categories?: StorefrontCategory[]; nav?: ReactNode }) {
   return (
     <header className={styles.header}>
       <AnnouncementBar />
@@ -58,9 +70,7 @@ export function StoreHeader({ categories = [] }: { categories?: StorefrontCatego
           </div>
         </div>
 
-        <Suspense fallback={<StoreNav categories={categories} />}>
-          <StoreNavForCurrentPage categories={categories} />
-        </Suspense>
+        {nav ?? <StoreHeaderNav categories={categories} />}
       </div>
     </header>
   );

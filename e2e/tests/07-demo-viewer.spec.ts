@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectNoAccessibilityViolations, visibleText } from "./helpers";
+import { expectNoAccessibilityViolations, signIn, visibleText } from "./helpers";
 
 test.describe("read-only merchant demo", () => {
   test.beforeEach(async ({ page }) => {
@@ -22,6 +22,8 @@ test.describe("read-only merchant demo", () => {
 
   test("customers' personal details are hidden", async ({ page }) => {
     await page.goto("/admin/orders");
+    // Search is by order number only for the demo, and the box says so.
+    await expect(page.getByPlaceholder("Order number", { exact: true })).toBeVisible();
     const table = page.getByRole("table");
     await expect(table).toContainText("Ada O.");
     await expect(table).toContainText("a••••@commercehub.test");
@@ -34,6 +36,7 @@ test.describe("read-only merchant demo", () => {
 
     await page.goto("/admin/customers");
     await expect(page.getByRole("table")).toContainText("Ada O.");
+    await expect(page.getByRole("search")).toHaveCount(0);
     await expect(page.getByRole("table")).not.toContainText("ada@commercehub.test");
   });
 
@@ -57,4 +60,20 @@ test.describe("read-only merchant demo", () => {
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/sign-in/);
   });
+});
+
+test("the shop's footer leads to the merchant demo", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "View the merchant demo" }).click();
+
+  await expect(page).toHaveURL(/\/sign-in#merchant-demo$/);
+  await expect(page.getByRole("button", { name: "View the merchant demo" })).toBeInViewport();
+});
+
+test("the store's own administrator still has the full search boxes", async ({ page }) => {
+  await signIn(page, "admin");
+  await page.goto("/admin/orders");
+  await expect(page.getByPlaceholder("Order number, email or name")).toBeVisible();
+  await page.goto("/admin/customers");
+  await expect(page.getByPlaceholder("Name or email")).toBeVisible();
 });

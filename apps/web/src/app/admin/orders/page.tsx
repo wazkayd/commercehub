@@ -17,6 +17,7 @@ import { SelectField } from "@/components/ui/FormFields";
 import { PanelSkeleton, StatePanel } from "@/components/ui/StatePanel";
 import { TextField } from "@/components/ui/TextField";
 import { serverApiGet } from "@/lib/server/api";
+import { getAdminSession } from "@/lib/server/session";
 
 export const metadata: Metadata = { title: "Orders" };
 export const instant = false;
@@ -56,7 +57,9 @@ async function OrderList({ searchParams }: { searchParams: SearchParams }) {
 
   const apiParams = new URLSearchParams(params);
   apiParams.set("page", String(query.page));
-  const result = await serverApiGet(`/admin/orders?${apiParams}`, adminOrderListSchema);
+  const [result, session] = await Promise.all([serverApiGet(`/admin/orders?${apiParams}`, adminOrderListSchema), getAdminSession()]);
+  // A demo viewer sees names and emails masked, and the API searches order numbers only for them.
+  const demo = session.status === "authenticated" && session.user.role === "DEMO_VIEWER";
   if (!result.ok) return <LoadFailure reason={result.reason} retryHref={pageHref(query.page)} what="list" />;
 
   const { items, total, page, pageSize } = result.data;
@@ -66,7 +69,7 @@ async function OrderList({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       <form action="/admin/orders" role="search" aria-label="Filter orders" className={styles.toolbar}>
-        <TextField label="Search" name="q" type="search" defaultValue={query.q ?? ""} placeholder="Order number, email or name" />
+        <TextField label="Search" name="q" type="search" defaultValue={query.q ?? ""} placeholder={demo ? "Order number" : "Order number, email or name"} />
         <SelectField label="Status" name="status" defaultValue={query.status ?? ""}>
           <option value="">All statuses</option>
           {orderStatusSchema.options.map((status) => (
